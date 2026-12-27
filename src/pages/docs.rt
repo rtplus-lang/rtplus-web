@@ -114,6 +114,15 @@ pub fn view_docs(m: Model, slug: str, send: fn(Msg)) -> VNode {
                 ui_el("div", "site-docs-aside", [
                     search_input,
                     ui_el("nav", "site-docs-nav", nav_links),
+                    ui_el("div", "site-docs-resources", [
+                        ui_leaf("p", "site-docs-resources-title", pick_text(lang, "Recursos externos", "Resources")),
+                        ui_el_attrs("a", "site-docs-link", [ui_attr("href", MANUAL_PDF_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
+                            ui_leaf("span", "", pick_text(lang, "Manual en PDF (Cómo programar)", "PDF Manual (Programming Guide)")),
+                        ]),
+                        ui_el_attrs("a", "site-docs-link", [ui_attr("href", GITHUB_ORG_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
+                            ui_leaf("span", "", "GitHub · rtplus-lang"),
+                        ]),
+                    ]),
                 ]),
             ]),
             kit_article([

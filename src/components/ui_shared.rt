@@ -34,6 +34,20 @@ pub fn icon_svg(d_path: str) -> VNode {
     ])
 }
 
+pub fn github_icon_svg() -> VNode {
+    kit_html("svg", "", [
+        kit_attr("width", "16"),
+        kit_attr("height", "16"),
+        kit_attr("viewBox", "0 0 24 24"),
+        kit_attr("fill", "currentColor"),
+        kit_aria("hidden", "true"),
+    ], [
+        kit_html_leaf("path", "", [
+            kit_attr("d", "M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"),
+        ], ""),
+    ])
+}
+
 pub fn code_panel(title: str, badge: str, code: str, lang: Lang, on_copy: fn()) -> VNode {
     let copy_label = pick_text(lang, "Copiar", "Copy")
     ui_el("div", "site-code", [
@@ -133,6 +147,15 @@ pub fn layout_shell(m: Model, send: fn(Msg), content: VNode) -> VNode {
                     ui_el("div", "site-nav", nav_items),
                 ]),
                 ui_el("div", "site-controls", [
+                    ui_el_attrs("a", "site-icon-btn", [
+                        ui_attr("href", GITHUB_ORG_URL),
+                        ui_attr("target", "_blank"),
+                        ui_attr("rel", "noopener noreferrer"),
+                        ui_aria("label", pick_text(lang, "RT+ en GitHub (rtplus-lang)", "RT+ on GitHub (rtplus-lang)")),
+                    ], [
+                        github_icon_svg(),
+                        ui_leaf("span", "", "GitHub"),
+                    ]),
                     ui_el_attrs("button", "site-icon-btn", [
                         ui_attr("id", "btn-lang"),
                         ui_attr("type", "button"),
@@ -158,7 +181,13 @@ pub fn layout_shell(m: Model, send: fn(Msg), content: VNode) -> VNode {
                     ]) |> with_click(|| send(Msg::ToggleMenu)),
                 ]),
             ]),
-            ui_el("div", mobile_cls, nav_items),
+            ui_el("div", mobile_cls, list_add(nav_items, ui_el_attrs("a", "site-nav-link", [
+                ui_attr("href", GITHUB_ORG_URL),
+                ui_attr("target", "_blank"),
+                ui_attr("rel", "noopener noreferrer"),
+            ], [
+                ui_leaf("span", "", "GitHub · rtplus-lang"),
+            ]))),
         ]),
         ui_el("div", "site-container site-notice-wrap", [
             kit_notice(Tone::Info, m.notice),
@@ -188,6 +217,11 @@ pub fn layout_shell(m: Model, send: fn(Msg), content: VNode) -> VNode {
                             ui_el("li", "", [ui_link("", "/docs/lenguaje", pick_text(lang, "Sintaxis y tipos", "Syntax & types"), || send(Msg::Go("/docs/lenguaje")))]),
                             ui_el("li", "", [ui_link("", "/docs/arquitectura", pick_text(lang, "Arquitectura MVU", "MVU Architecture"), || send(Msg::Go("/docs/arquitectura")))]),
                             ui_el("li", "", [ui_link("", "/docs/seguridad", pick_text(lang, "Seguridad CSP", "CSP Security"), || send(Msg::Go("/docs/seguridad")))]),
+                            ui_el("li", "", [
+                                ui_el_attrs("a", "", [ui_attr("href", MANUAL_PDF_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
+                                    ui_leaf("span", "", pick_text(lang, "Manual PDF (Cómo programar)", "PDF Manual (Programming Guide)")),
+                                ]),
+                            ]),
                         ]),
                     ]),
                     ui_el("div", "", [

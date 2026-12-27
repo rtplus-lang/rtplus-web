@@ -235,6 +235,7 @@
     color: var(--rt-ink);
     font-size: 0.85rem;
     font-weight: 600;
+    text-decoration: none;
     cursor: pointer;
     white-space: nowrap;
   }
@@ -763,6 +764,24 @@
   .site-docs-link[aria-current="page"] {
     background: var(--rt-pick);
     color: var(--rt-accent);
+  }
+
+  .site-docs-resources {
+    margin-top: 1rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--rt-line);
+    display: grid;
+    gap: 0.25rem;
+  }
+
+  .site-docs-resources-title {
+    margin: 0 0 0.25rem;
+    padding: 0 0.7rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--rt-soft);
   }
 
   .site-docs-content {

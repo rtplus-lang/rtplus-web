@@ -221,6 +221,13 @@ pub fn view_home(m: Model, send: fn(Msg)) -> VNode {
                     ui_link("site-cta-primary", "/docs/inicio", pick_text(lang, "Empezar en 2 minutos", "Get started in 2 min"), || send(Msg::Go("/docs/inicio"))),
                     ui_link("site-cta-secondary", "/ejemplos", pick_text(lang, "Probar demos WASM", "Try live WASM demos"), || send(Msg::Go("/ejemplos"))),
                     ui_link("site-cta-secondary", "/stdlib", pick_text(lang, "Explorar 33 módulos", "Browse 33 modules"), || send(Msg::Go("/stdlib"))),
+                    ui_el_attrs("a", "site-cta-secondary", [ui_attr("href", MANUAL_PDF_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
+                        ui_leaf("span", "", pick_text(lang, "Manual PDF", "PDF Manual")),
+                    ]),
+                    ui_el_attrs("a", "site-cta-secondary", [ui_attr("href", GITHUB_ORG_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
+                        github_icon_svg(),
+                        ui_leaf("span", "", "GitHub"),
+                    ]),
                 ]),
                 ui_el("div", "site-pill-row", [
                     os_pill("unix", "Linux / WSL / macOS"),
@@ -523,6 +530,10 @@ pub fn view_home(m: Model, send: fn(Msg)) -> VNode {
                 ui_el("div", "site-btn-row", [
                     ui_el_attrs("a", "site-cta-primary", [ui_attr("href", "mailto:${CONTACT_EMAIL}?subject=Contribuir%20a%20RT%2B")], [
                         ui_leaf("span", "", pick_text(lang, "Escribir a ${CONTACT_EMAIL}", "Email ${CONTACT_EMAIL}")),
+                    ]),
+                    ui_el_attrs("a", "site-cta-secondary", [ui_attr("href", GITHUB_ORG_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
+                        github_icon_svg(),
+                        ui_leaf("span", "", "GitHub (rtplus-lang)"),
                     ]),
                     ui_link("site-cta-secondary", "/comunidad", pick_text(lang, "Sponsors y roadmap", "Sponsors & roadmap"), || send(Msg::Go("/comunidad"))),
                     kit_button(Kind::Plain, pick_text(lang, "Copiar correo", "Copy email"), || send(Msg::CopyText(CONTACT_EMAIL))),

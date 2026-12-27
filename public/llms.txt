@@ -18,6 +18,7 @@
 
 ## Contributing & Contact
 - GitHub Organization: `https://github.com/rtplus-lang`
+- PDF Manual (ES): `https://rtplus.dev/manual/Como-programar-en-RT+.pdf`
 - Developers interested in contributing to the RT+ compiler, standard library, or tooling can reach RFJ Software at: `hello@rtplus.dev`
 
 ## Key Pages on https://rtplus.dev

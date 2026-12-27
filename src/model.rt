@@ -11,6 +11,7 @@ pub const RTPLUS_VERSION: str = "0.1.0"
 pub const SITE_ORIGIN: str = "https://rtplus.dev"
 pub const CONTACT_EMAIL: str = "hello@rtplus.dev"
 pub const GITHUB_ORG_URL: str = "https://github.com/rtplus-lang"
+pub const MANUAL_PDF_URL: str = "/manual/Como-programar-en-RT+.pdf"
 
 pub enum Lang {
     Es,
