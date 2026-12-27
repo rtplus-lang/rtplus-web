@@ -24,7 +24,7 @@ theme = "dark"
 
 [security]
 csp = "strict"
-csp_add = "worker-src 'self' blob:"
+csp_add = "worker-src 'self' blob:; script-src https://static.cloudflareinsights.com; connect-src https://cloudflareinsights.com"
 
 [js]
 clipboard = "js/clipboard.js"
