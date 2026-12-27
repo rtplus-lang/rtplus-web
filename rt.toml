@@ -1,0 +1,29 @@
+# Configuración del proyecto oficial rtplus.dev (Cloudflare Pages)
+[package]
+name = "rtplus-web"
+version = "0.1.0"
+template = "app"
+
+[build]
+entry = "src/main.rt"
+out_dir = "dist"
+js = true
+gzip = true
+public_dir = "public"
+release = true
+optimize = "standard"
+
+[check]
+strict = true
+
+[dev]
+port = 8080
+
+[css]
+theme = "dark"
+
+[security]
+csp = "strict"
+
+[js]
+clipboard = "js/clipboard.js"

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://rtplus.dev/sitemap.xml

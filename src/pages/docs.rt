@@ -1,0 +1,126 @@
+module page_docs
+
+import "std/kit"
+import "std/list"
+import "std/text"
+import "std/ui"
+import "@/data/docs.rt"
+import "@/i18n_data.rt"
+import "@/model.rt"
+import "@/components/ui_shared.rt"
+
+fn block_matches(b: DocBlock, q: str) -> bool {
+    let ql = str_lower(str_trim(q))
+    if ql == "" {
+        true
+    } else {
+        str_contains(str_lower(b.heading_es), ql)
+            or str_contains(str_lower(b.heading_en), ql)
+            or str_contains(str_lower(b.body_es), ql)
+            or str_contains(str_lower(b.body_en), ql)
+            or str_contains(str_lower(b.code), ql)
+    }
+}
+
+fn find_section_index(sections: [DocSection], slug: str) -> int {
+    let mut idx = 0
+    for i in 0..len(sections) {
+        if sections[i].slug == slug {
+            idx = i
+        }
+    }
+    idx
+}
+
+pub fn view_docs(m: Model, slug: str, send: fn(Msg)) -> VNode {
+    let lang = m.lang
+    let sections = doc_sections()
+    let cur_idx = find_section_index(sections, slug)
+    let cur = sections[cur_idx]
+
+    let nav_links = list_map(sections, |s| {
+        let href = "/docs/" + s.slug
+        let title = pick_text(lang, s.title_es, s.title_en)
+        let base = ui_link("site-docs-link", href, title, || send(Msg::Go(href)))
+        if s.slug == cur.slug {
+            VNode { ..base, attrs: list_add(base.attrs, ui_aria("current", "page")) }
+        } else {
+            base
+        }
+    })
+
+    let filtered_blocks = list_filter(cur.blocks, |b| block_matches(b, m.docs_query))
+
+    let blocks_view = if len(filtered_blocks) == 0 {
+        [
+            kit_empty(
+                pick_text(lang, "Sin coincidencias en esta sección", "No matches in this section"),
+                pick_text(lang, "Prueba otro término o limpia el filtro de búsqueda.", "Try another term or clear the search filter."),
+                [kit_button(Kind::Primary, pick_text(lang, "Limpiar búsqueda", "Clear search"), || send(Msg::DocsSearch("")))],
+            ),
+        ]
+    } else {
+        list_map(filtered_blocks, |b| {
+            let heading = pick_text(lang, b.heading_es, b.heading_en)
+            let body = pick_text(lang, b.body_es, b.body_en)
+            let code_txt = b.code
+            ui_el("section", "site-doc-block", [
+                ui_leaf("h2", "site-card-title", heading),
+                ui_leaf("p", "site-card-body", body),
+                code_panel(b.code_title, "RT+", code_txt, lang, || send(Msg::CopyText(code_txt))),
+            ])
+        })
+    }
+
+    let prev_btn = if cur_idx > 0 {
+        let prev = sections[cur_idx - 1]
+        let href = "/docs/" + prev.slug
+        [ui_link("site-cta-secondary", href, "← " + pick_text(lang, prev.title_es, prev.title_en), || send(Msg::Go(href)))]
+    } else {
+        let empty: [VNode] = []
+        empty
+    }
+
+    let next_btn = if cur_idx + 1 < len(sections) {
+        let nxt = sections[cur_idx + 1]
+        let href = "/docs/" + nxt.slug
+        [ui_link("site-cta-primary", href, pick_text(lang, nxt.title_es, nxt.title_en) + " →", || send(Msg::Go(href)))]
+    } else {
+        let empty: [VNode] = []
+        empty
+    }
+
+    let base_search = ui_input(
+        "docs-search-input",
+        pick_text(lang, "Filtrar sección...", "Filter section..."),
+        m.docs_query,
+        |v| send(Msg::DocsSearch(v)),
+        |_k| {},
+    )
+    let search_input = VNode {
+        ..base_search,
+        attrs: list_add(base_search.attrs, ui_aria("label", pick_text(lang, "Filtrar documentación", "Filter documentation"))),
+    }
+
+    ui_el("div", "", [
+        ui_el("header", "site-page-head", [
+            ui_el_attrs("h1", "", [ui_attr("id", "titulo"), ui_attr("tabindex", "-1")], [
+                ui_leaf("span", "", pick_text(lang, cur.title_es, cur.title_en)),
+            ]),
+            ui_leaf("p", "site-page-lead", pick_text(lang, cur.summary_es, cur.summary_en)),
+        ]),
+        ui_el("div", "site-docs-layout", [
+            kit_aside(pick_text(lang, "Índice de documentación", "Documentation index"), [
+                ui_el("div", "site-docs-aside", [
+                    search_input,
+                    ui_el("nav", "site-docs-nav", nav_links),
+                ]),
+            ]),
+            kit_article([
+                ui_el("div", "site-docs-content", list_concat(blocks_view, [
+                    ui_el("div", "site-docs-pager", list_concat(prev_btn, next_btn)),
+                ])),
+            ]),
+        ]),
+    ])
+}

@@ -1,0 +1,219 @@
+module model
+
+import "std/form"
+import "std/router"
+import "std/table"
+import "std/text"
+
+pub const INSTALL_SCRIPT_CMD: str = "curl -fsSL https://releases.rtplus.dev/install.sh | sh"
+pub const RTPLUS_VERSION: str = "0.1.0"
+pub const SITE_ORIGIN: str = "https://rtplus.dev"
+pub const CONTACT_EMAIL: str = "hello@rtplus.dev"
+pub const GITHUB_ORG_URL: str = "https://github.com/rtplus-lang"
+
+pub enum Lang {
+    Es,
+    En,
+}
+
+pub enum ThemeMode {
+    Dark,
+    Light,
+}
+
+pub enum Page {
+    Home,
+    Docs(str),
+    Stdlib,
+    Examples,
+    Cli,
+    Community,
+    NotFound(str),
+}
+
+pub enum HeroTab {
+    Counter,
+    Rules,
+    Security,
+}
+
+pub enum ExampleTab {
+    Tasks,
+    Finance,
+    FormDemo,
+    BenchTable,
+    CanvasDemo,
+    AuthDemo,
+}
+
+pub struct DemoTask {
+    id: int,
+    text: str,
+    priority: str,
+    done: bool,
+}
+
+pub struct TasksDemo {
+    draft: str,
+    priority_draft: str,
+    next_id: int,
+    filter: str,
+    items: [DemoTask],
+}
+
+pub struct InvoiceLine {
+    id: int,
+    desc: str,
+    unit: str,
+    qty: int,
+}
+
+pub struct FinanceDemo {
+    discount_pct: str,
+    tax_pct: str,
+    currency: str,
+    line_desc: str,
+    line_unit: str,
+    line_qty: int,
+    next_line_id: int,
+    lines: [InvoiceLine],
+}
+
+pub struct BenchRow {
+    id: str,
+    name_es: str,
+    name_en: str,
+    wasm_bytes: int,
+    mjs_bytes: int,
+    target: str,
+}
+
+pub struct Model {
+    path: str,
+    lang: Lang,
+    theme: ThemeMode,
+    menu_open: bool,
+    notice: str,
+    hero_tab: HeroTab,
+    hero_clicks: int,
+    tour_step: str,
+    docs_query: str,
+    stdlib_cat: str,
+    stdlib_table: TableState,
+    stdlib_selected: str,
+    example_tab: ExampleTab,
+    tasks: TasksDemo,
+    finance: FinanceDemo,
+    contact_form: Form,
+    form_submitted: str,
+    bench_table: TableState,
+    canvas_mode: str,
+    auth_role: str,
+    cli_cat: str,
+    cli_selected: str,
+}
+
+pub enum Msg {
+    Go(str),
+    PopRoute(str),
+    SetLang(Lang),
+    ToggleTheme,
+    ToggleMenu,
+    CopyText(str),
+    Copied(bool),
+    SetHeroTab(HeroTab),
+    HeroInc,
+    HeroReset,
+    SetTourStep(str),
+    DocsSearch(str),
+    StdlibCat(str),
+    StdlibTable(TableMsg),
+    StdlibPick(str),
+    SetExampleTab(ExampleTab),
+    TaskDraft(str),
+    TaskPriority(str),
+    TaskAdd,
+    TaskToggle(int),
+    TaskDelete(int),
+    TaskFilter(str),
+    TaskClearDone,
+    FinDiscount(str),
+    FinTax(str),
+    FinCurrency(str),
+    FinLineDesc(str),
+    FinLineUnit(str),
+    FinLineQty(int),
+    FinAddLine,
+    FinDelLine(int),
+    FinExportCsv,
+    DemoFormMsg(FormMsg),
+    DemoFormSubmit,
+    BenchTable(TableMsg),
+    BenchExportCsv,
+    CanvasMode(str),
+    AuthRole(str),
+    CliCat(str),
+    CliPick(str),
+}
+
+pub fn normalize_path(raw: str) -> str {
+    let parts = router_parse_url(raw)
+    let p = if parts.path == "" { "/" } else { parts.path }
+    if p != "/" and str_ends_with(p, "/") {
+        str_slice(p, 0, str_len(p) - 1)
+    } else {
+        p
+    }
+}
+
+pub fn parse_page(raw: str) -> Page {
+    let p = normalize_path(raw)
+    if p == "/" {
+        Page::Home
+    } else if p == "/docs" {
+        Page::Docs("inicio")
+    } else if route_is("/docs/:sec", p) {
+        match route_match("/docs/:sec", p) {
+            Some(params) => {
+                let sec = route_param(params, "sec")
+                if sec == "inicio"
+                    or sec == "lenguaje"
+                    or sec == "arquitectura"
+                    or sec == "interfaces"
+                    or sec == "gestion"
+                    or sec == "pruebas"
+                    or sec == "js-interop"
+                    or sec == "seguridad"
+                    or sec == "despliegue"
+                    or sec == "migracion" {
+                    Page::Docs(sec)
+                } else {
+                    Page::NotFound(p)
+                }
+            },
+            None => Page::NotFound(p),
+        }
+    } else if p == "/stdlib" {
+        Page::Stdlib
+    } else if p == "/ejemplos" {
+        Page::Examples
+    } else if p == "/cli" {
+        Page::Cli
+    } else if p == "/comunidad" {
+        Page::Community
+    } else {
+        Page::NotFound(p)
+    }
+}
+
+pub fn canonical_path(p: Page) -> str {
+    match p {
+        Page::Home => "/",
+        Page::Docs(sec) => if sec == "inicio" { "/docs/inicio" } else { "/docs/" + sec },
+        Page::Stdlib => "/stdlib",
+        Page::Examples => "/ejemplos",
+        Page::Cli => "/cli",
+        Page::Community => "/comunidad",
+        Page::NotFound(path) => path,
+    }
+}

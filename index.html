@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RT+ — Lenguaje tipado que compila a WebAssembly</title>
+  <meta name="description" content="RT+ es un lenguaje funcional con tipos estáticos para frontends empresariales que compila a WebAssembly (wasm-gc), con biblioteca estándar completa y CSP estricta." />
+  <link rel="icon" type="image/svg+xml" href="/logo/icono.svg" />
+  <link rel="icon" href="/favicon.ico" />
+  <link rel="canonical" href="https://rtplus.dev/" />
+  <meta property="og:site_name" content="RT+" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://rtplus.dev/" />
+  <meta property="og:title" content="RT+ — Lenguaje tipado que compila a WebAssembly" />
+  <meta property="og:description" content="Frontends empresariales en WebAssembly sin dependencias npm: MVU inmutable, formularios, tablas, decimal exacto y CSP estricta." />
+  <meta property="og:image" content="https://rtplus.dev/logo/rtplus-claro.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="RT+ — Lenguaje tipado que compila a WebAssembly" />
+  <meta name="twitter:description" content="Frontends empresariales en WebAssembly sin dependencias npm. Compilado por RFJ Software." />
+  <meta name="theme-color" content="#001872" />
+  <link rel="stylesheet" href="/styles.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "RT+",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "Linux, macOS, Windows, WebAssembly",
+    "softwareVersion": "0.1.0",
+    "url": "https://rtplus.dev/",
+    "author": { "@type": "Organization", "name": "RFJ Software" }
+  }
+  </script>
+</head>
+<body>
+  <div id="app"><!--rt-ssr--></div>
+  <noscript>
+    <main class="site-container">
+      <h1>RT+ (rtplus.dev)</h1>
+      <p>RT+ compila a WebAssembly con tipos estáticos, arquitectura MVU inmutable, 33 módulos estándar y seguridad CSP estricta por defecto.</p>
+      <pre>curl -fsSL https://releases.rtplus.dev/install.sh | sh</pre>
+      <p>¿Quieres contribuir al desarrollo de RT+? Escríbenos a <a href="mailto:hello@rtplus.dev">hello@rtplus.dev</a>.</p>
+      <p>Activa JavaScript y WebAssembly en tu navegador para explorar la documentación interactiva y las demos en vivo.</p>
+    </main>
+  </noscript>
+  <script type="module" src="/dist/main.start.js"></script>
+</body>
+</html>

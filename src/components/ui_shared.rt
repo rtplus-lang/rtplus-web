@@ -1,0 +1,232 @@
+module ui_shared
+
+import "std/kit"
+import "std/ui"
+import "@/i18n_data.rt"
+import "@/model.rt"
+
+pub fn logo_src(theme: ThemeMode, lang: Lang) -> str {
+    match theme {
+        ThemeMode::Dark => match lang {
+            Lang::Es => "/logo/rtplus-oscuro.svg",
+            Lang::En => "/logo/rtplus-oscuro-en.svg",
+        },
+        ThemeMode::Light => match lang {
+            Lang::Es => "/logo/rtplus-claro.svg",
+            Lang::En => "/logo/rtplus-claro-en.svg",
+        },
+    }
+}
+
+pub fn icon_svg(d_path: str) -> VNode {
+    kit_html("svg", "", [
+        kit_attr("width", "16"),
+        kit_attr("height", "16"),
+        kit_attr("viewBox", "0 0 24 24"),
+        kit_attr("fill", "none"),
+        kit_attr("stroke", "currentColor"),
+        kit_attr("stroke-width", "2"),
+        kit_attr("stroke-linecap", "round"),
+        kit_attr("stroke-linejoin", "round"),
+        kit_aria("hidden", "true"),
+    ], [
+        kit_html_leaf("path", "", [kit_attr("d", d_path)], ""),
+    ])
+}
+
+pub fn code_panel(title: str, badge: str, code: str, lang: Lang, on_copy: fn()) -> VNode {
+    let copy_label = pick_text(lang, "Copiar", "Copy")
+    ui_el("div", "site-code", [
+        ui_el("div", "site-code-head", [
+            ui_el("span", "site-code-meta", [
+                ui_leaf("span", "site-code-badge", badge),
+                ui_leaf("span", "", title),
+            ]),
+            ui_el_attrs("button", "site-btn-copy", [ui_attr("type", "button")], [
+                icon_svg("M9 9h10v10H9z M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"),
+                ui_leaf("span", "", copy_label),
+            ]) |> with_click(on_copy),
+        ]),
+        ui_leaf("pre", "site-code-body", code),
+    ])
+}
+
+fn with_click(node: VNode, cb: fn()) -> VNode {
+    VNode { ..node, on_click: Some(cb) }
+}
+
+fn nav_link(href: str, label: str, active: bool, send: fn(Msg)) -> VNode {
+    let base = ui_link("site-nav-link", href, label, || send(Msg::Go(href)))
+    if active {
+        VNode { ..base, attrs: list_add(base.attrs, ui_aria("current", "page")) }
+    } else {
+        base
+    }
+}
+
+fn is_nav_active(page: Page, target: str) -> bool {
+    match page {
+        Page::Home => target == "/",
+        Page::Docs(_) => target == "/docs",
+        Page::Stdlib => target == "/stdlib",
+        Page::Examples => target == "/ejemplos",
+        Page::Cli => target == "/cli",
+        Page::Community => target == "/comunidad",
+        Page::NotFound(_) => false,
+    }
+}
+
+pub fn layout_shell(m: Model, send: fn(Msg), content: VNode) -> VNode {
+    let page = parse_page(m.path)
+    let lang = m.lang
+    let l_home = pick_text(lang, "Inicio", "Home")
+    let l_docs = pick_text(lang, "Docs", "Docs")
+    let l_std = "Stdlib"
+    let l_ex = pick_text(lang, "Ejemplos", "Examples")
+    let l_cli = "CLI"
+    let l_comm = pick_text(lang, "Comunidad", "Community")
+
+    let next_lang = match lang { Lang::Es => Lang::En, Lang::En => Lang::Es }
+    let lang_btn_label = match lang { Lang::Es => "EN", Lang::En => "ES" }
+    let lang_aria = pick_text(lang, "Cambiar idioma a inglés", "Switch language to Spanish")
+
+    let theme_label = match m.theme {
+        ThemeMode::Dark => pick_text(lang, "Claro", "Light"),
+        ThemeMode::Light => pick_text(lang, "Oscuro", "Dark"),
+    }
+    let theme_icon = match m.theme {
+        ThemeMode::Dark => "M12 3v2m0 14v2m9-9h-2M5 12H3m15.36-6.36-1.42 1.42M7.05 16.95l-1.42 1.42m12.73 0-1.42-1.42M7.05 7.05 5.63 5.63M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
+        ThemeMode::Light => "M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z",
+    }
+
+    let brand_link = VNode {
+        ..ui_link("site-brand", "/", "", || send(Msg::Go("/"))),
+        attrs: [ui_attr("href", "/"), ui_aria("label", "RT+ Inicio")],
+        children: [
+            kit_html_leaf("img", "site-logo", [
+                kit_attr("src", logo_src(m.theme, lang)),
+                kit_attr("alt", "RT+"),
+                kit_attr("height", "34"),
+            ], ""),
+        ],
+    }
+
+    let nav_items = [
+        nav_link("/", l_home, is_nav_active(page, "/"), send),
+        nav_link("/docs/inicio", l_docs, is_nav_active(page, "/docs"), send),
+        nav_link("/stdlib", l_std, is_nav_active(page, "/stdlib"), send),
+        nav_link("/ejemplos", l_ex, is_nav_active(page, "/ejemplos"), send),
+        nav_link("/cli", l_cli, is_nav_active(page, "/cli"), send),
+        nav_link("/comunidad", l_comm, is_nav_active(page, "/comunidad"), send),
+    ]
+
+    let mobile_cls = if m.menu_open { "site-mobile-drawer site-mobile-drawer-open" } else { "site-mobile-drawer" }
+
+    ui_el("div", "site-shell", [
+        ui_el_attrs("a", "site-skip", [ui_attr("href", "#titulo")], [
+            ui_leaf("span", "", pick_text(lang, "Saltar al contenido principal", "Skip to main content")),
+        ]),
+        kit_header("site-header", [
+            ui_el("div", "site-container site-header-inner", [
+                brand_link,
+                kit_nav(pick_text(lang, "Navegación principal", "Primary navigation"), [
+                    ui_el("div", "site-nav", nav_items),
+                ]),
+                ui_el("div", "site-controls", [
+                    ui_el_attrs("button", "site-icon-btn", [
+                        ui_attr("id", "btn-lang"),
+                        ui_attr("type", "button"),
+                        ui_aria("label", lang_aria),
+                    ], [
+                        icon_svg("M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 0c2.7 2.8 4 6.1 4 10s-1.3 7.2-4 10m0-20c-2.7 2.8-4 6.1-4 10s1.3 7.2 4 10M2 12h20"),
+                        ui_leaf("span", "", lang_btn_label),
+                    ]) |> with_click(|| send(Msg::SetLang(next_lang))),
+                    ui_el_attrs("button", "site-icon-btn", [
+                        ui_attr("id", "btn-theme"),
+                        ui_attr("type", "button"),
+                        ui_aria("label", pick_text(lang, "Cambiar tema visual", "Toggle color theme")),
+                    ], [
+                        icon_svg(theme_icon),
+                        ui_leaf("span", "", theme_label),
+                    ]) |> with_click(|| send(Msg::ToggleTheme)),
+                    ui_el_attrs("button", "site-icon-btn site-mobile-btn", [
+                        ui_attr("type", "button"),
+                        ui_aria("expanded", if m.menu_open { "true" } else { "false" }),
+                        ui_aria("label", pick_text(lang, "Menú", "Menu")),
+                    ], [
+                        icon_svg("M3 6h18M3 12h18M3 18h18"),
+                    ]) |> with_click(|| send(Msg::ToggleMenu)),
+                ]),
+            ]),
+            ui_el("div", mobile_cls, nav_items),
+        ]),
+        ui_el("div", "site-container site-notice-wrap", [
+            kit_notice(Tone::Info, m.notice),
+        ]),
+        ui_el("div", "site-container site-main", [
+            kit_main([content]),
+        ]),
+        kit_footer([
+            ui_el("div", "site-container", [
+                ui_el("div", "site-footer-grid", [
+                    ui_el("div", "", [
+                        kit_html_leaf("img", "site-logo", [
+                            kit_attr("src", logo_src(m.theme, lang)),
+                            kit_attr("alt", "RT+"),
+                            kit_attr("height", "34"),
+                        ], ""),
+                        ui_leaf("p", "site-card-body", pick_text(
+                            lang,
+                            "Lenguaje tipado estáticamente para frontends empresariales compilado a WebAssembly.",
+                            "Statically typed language for enterprise frontends compiled to WebAssembly.",
+                        )),
+                    ]),
+                    ui_el("div", "", [
+                        ui_leaf("h3", "site-footer-title", pick_text(lang, "Documentación", "Documentation")),
+                        ui_el("ul", "site-footer-list", [
+                            ui_el("li", "", [ui_link("", "/docs/inicio", pick_text(lang, "Instalación R2", "R2 Install"), || send(Msg::Go("/docs/inicio")))]),
+                            ui_el("li", "", [ui_link("", "/docs/lenguaje", pick_text(lang, "Sintaxis y tipos", "Syntax & types"), || send(Msg::Go("/docs/lenguaje")))]),
+                            ui_el("li", "", [ui_link("", "/docs/arquitectura", pick_text(lang, "Arquitectura MVU", "MVU Architecture"), || send(Msg::Go("/docs/arquitectura")))]),
+                            ui_el("li", "", [ui_link("", "/docs/seguridad", pick_text(lang, "Seguridad CSP", "CSP Security"), || send(Msg::Go("/docs/seguridad")))]),
+                        ]),
+                    ]),
+                    ui_el("div", "", [
+                        ui_leaf("h3", "site-footer-title", pick_text(lang, "Plataforma", "Platform")),
+                        ui_el("ul", "site-footer-list", [
+                            ui_el("li", "", [ui_link("", "/stdlib", pick_text(lang, "Biblioteca estándar", "Standard library"), || send(Msg::Go("/stdlib")))]),
+                            ui_el("li", "", [ui_link("", "/ejemplos", pick_text(lang, "Demos en vivo", "Live demos"), || send(Msg::Go("/ejemplos")))]),
+                            ui_el("li", "", [ui_link("", "/cli", pick_text(lang, "Comandos CLI", "CLI commands"), || send(Msg::Go("/cli")))]),
+                            ui_el("li", "", [ui_link("", "/comunidad", pick_text(lang, "Sponsors y Comunidad", "Sponsors & Community"), || send(Msg::Go("/comunidad")))]),
+                            ui_el("li", "", [ui_link("", "/docs/despliegue", pick_text(lang, "Cloudflare Pages & SSR", "Cloudflare Pages & SSR"), || send(Msg::Go("/docs/despliegue")))]),
+                        ]),
+                    ]),
+                    ui_el("div", "", [
+                        ui_leaf("h3", "site-footer-title", pick_text(lang, "Ecosistema", "Ecosystem")),
+                        ui_el("ul", "site-footer-list", [
+                            ui_el("li", "", [
+                                ui_el_attrs("a", "", [ui_attr("href", GITHUB_ORG_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
+                                    ui_leaf("span", "", "GitHub · rtplus-lang"),
+                                ]),
+                            ]),
+                            ui_el("li", "", [ui_leaf("span", "", "LSP: VS Code · Zed · Emacs")]),
+                            ui_el("li", "", [ui_leaf("span", "", "Apache-2.0 / MIT")]),
+                            ui_el("li", "", [
+                                ui_el_attrs("a", "", [ui_attr("href", "mailto:${CONTACT_EMAIL}")], [
+                                    ui_leaf("span", "", CONTACT_EMAIL),
+                                ]),
+                            ]),
+                        ]),
+                    ]),
+                ]),
+                ui_el("div", "site-footer-bottom", [
+                    ui_leaf("span", "", pick_text(
+                        lang,
+                        "© 2026 RFJ Software · Este sitio corre 100% compilado en RT+ ${RTPLUS_VERSION} a WebAssembly.",
+                        "© 2026 RFJ Software · This site runs 100% compiled from RT+ ${RTPLUS_VERSION} to WebAssembly.",
+                    )),
+                    ui_leaf("span", "", "rtplus.dev · llms.txt · sitemap.xml"),
+                ]),
+            ]),
+        ]),
+    ])
+}

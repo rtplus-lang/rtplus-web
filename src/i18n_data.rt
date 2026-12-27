@@ -1,0 +1,103 @@
+module i18n_data
+
+import "@/model.rt"
+
+pub fn pick_text(lang: Lang, es: str, en: str) -> str {
+    match lang {
+        Lang::Es => es,
+        Lang::En => en,
+    }
+}
+
+pub fn lang_code(lang: Lang) -> str {
+    match lang {
+        Lang::Es => "es",
+        Lang::En => "en",
+    }
+}
+
+pub fn page_meta_title(page: Page, lang: Lang) -> str {
+    match page {
+        Page::Home => pick_text(
+            lang,
+            "RT+ — Lenguaje tipado que compila a WebAssembly",
+            "RT+ — Statically typed language compiling to WebAssembly",
+        ),
+        Page::Docs(sec) => {
+            let suffix = " · RT+ Docs"
+            if sec == "inicio" {
+                pick_text(lang, "Primeros pasos e instalación", "Getting started & install") + suffix
+            } else if sec == "lenguaje" {
+                pick_text(lang, "Sintaxis, tipos y funciones", "Syntax, types & functions") + suffix
+            } else if sec == "arquitectura" {
+                pick_text(lang, "Arquitectura MVU y las 6 reglas", "MVU architecture & the 6 rules") + suffix
+            } else if sec == "interfaces" {
+                pick_text(lang, "Interfaz, CSS y std/kit", "UI, CSS & std/kit") + suffix
+            } else if sec == "gestion" {
+                pick_text(lang, "Aplicaciones de gestión y datos", "Business apps & data") + suffix
+            } else if sec == "pruebas" {
+                pick_text(lang, "Pruebas integradas (rtplus test)", "Built-in testing (rtplus test)") + suffix
+            } else if sec == "js-interop" {
+                pick_text(lang, "Interoperabilidad con JavaScript", "JavaScript interoperability") + suffix
+            } else if sec == "seguridad" {
+                pick_text(lang, "Seguridad CSP estricta y OWASP", "Strict CSP & OWASP security") + suffix
+            } else if sec == "despliegue" {
+                pick_text(lang, "WebAssembly, SSR y Cloudflare Pages", "WebAssembly, SSR & Cloudflare Pages") + suffix
+            } else {
+                pick_text(lang, "Desde JS, Python o PHP + Recetas", "From JS, Python, or PHP + Recipes") + suffix
+            }
+        },
+        Page::Stdlib => pick_text(lang, "Biblioteca estándar (33 módulos) · RT+", "Standard library (33 modules) · RT+"),
+        Page::Examples => pick_text(lang, "Ejemplos interactivos en WebAssembly · RT+", "Interactive WebAssembly examples · RT+"),
+        Page::Cli => pick_text(lang, "CLI de rtplus y configuración rt.toml · RT+", "rtplus CLI & rt.toml reference · RT+"),
+        Page::Community => pick_text(lang, "Comunidad, Sponsors y Colaboradores · RT+", "Community, Sponsors & Contributors · RT+"),
+        Page::NotFound(_) => pick_text(lang, "Página no encontrada · RT+", "Page not found · RT+"),
+    }
+}
+
+pub fn page_meta_desc(page: Page, lang: Lang) -> str {
+    match page {
+        Page::Home => pick_text(
+            lang,
+            "RT+ es un lenguaje funcional con tipos estáticos para frontends empresariales en WebAssembly (wasm-gc), con 33 módulos estándar y CSP estricta.",
+            "RT+ is a statically typed functional language for enterprise WebAssembly (wasm-gc) frontends, with 33 standard modules and strict CSP.",
+        ),
+        Page::Docs(_) => pick_text(
+            lang,
+            "Documentación técnica de RT+: instalación desde R2, tipos, arquitectura MVU, seguridad CSP y despliegue en Cloudflare Pages.",
+            "Technical documentation for RT+: R2 installer, static types, MVU architecture, strict CSP security, and Cloudflare Pages deployment.",
+        ),
+        Page::Stdlib => pick_text(
+            lang,
+            "Explora los 33 módulos estándar de RT+: std/app, std/kit, std/table, std/form, std/decimal, std/router y más.",
+            "Explore all 33 RT+ standard modules: std/app, std/kit, std/table, std/form, std/decimal, std/router, and more.",
+        ),
+        Page::Examples => pick_text(
+            lang,
+            "Prueba en vivo 4 aplicaciones reales compiladas de RT+ a WebAssembly en tu navegador.",
+            "Try 4 real applications compiled from RT+ to WebAssembly live in your browser.",
+        ),
+        Page::Cli => pick_text(
+            lang,
+            "Referencia completa de los comandos de rtplus 0.1.0, opciones de build y archivo rt.toml.",
+            "Complete reference for rtplus 0.1.0 CLI commands, build flags, and rt.toml configuration.",
+        ),
+        Page::Community => pick_text(
+            lang,
+            "Patrocina el desarrollo de RT+ o colabora en el compilador Rust, biblioteca estándar y herramientas LSP.",
+            "Sponsor RT+ development or contribute to the Rust compiler, standard library, and LSP tooling.",
+        ),
+        Page::NotFound(_) => pick_text(
+            lang,
+            "La ruta solicitada no existe en rtplus.dev.",
+            "The requested path does not exist on rtplus.dev.",
+        ),
+    }
+}
+
+pub fn page_json_ld_str(page: Page, lang: Lang) -> str {
+    let url = SITE_ORIGIN + canonical_path(page)
+    let name = page_meta_title(page, lang)
+    let desc = page_meta_desc(page, lang)
+    "{\"@context\":\"https://schema.org\",\"@type\":\"WebPage\",\"name\":\"${name}\",\"description\":\"${desc}\",\"url\":\"${url}\",\"inLanguage\":\"${lang_code(lang)}\",\"publisher\":{\"@type\":\"Organization\",\"name\":\"RFJ Software\"}}"
+}

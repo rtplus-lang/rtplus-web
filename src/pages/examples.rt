@@ -1,0 +1,593 @@
+module page_examples
+
+import "std/auth"
+import "std/combo"
+import "std/csv"
+import "std/decimal"
+import "std/form"
+import "std/format"
+import "std/json"
+import "std/kit"
+import "std/list"
+import "std/table"
+import "std/text"
+import "std/ui"
+import "@/i18n_data.rt"
+import "@/model.rt"
+import "@/components/ui_shared.rt"
+
+fn example_tab_key(t: ExampleTab) -> str {
+    match t {
+        ExampleTab::Tasks => "tasks",
+        ExampleTab::Finance => "finance",
+        ExampleTab::FormDemo => "form",
+        ExampleTab::BenchTable => "bench",
+        ExampleTab::CanvasDemo => "canvas",
+        ExampleTab::AuthDemo => "auth",
+    }
+}
+
+pub fn example_tab_from(k: str) -> ExampleTab {
+    if k == "finance" {
+        ExampleTab::Finance
+    } else if k == "form" {
+        ExampleTab::FormDemo
+    } else if k == "bench" {
+        ExampleTab::BenchTable
+    } else if k == "canvas" {
+        ExampleTab::CanvasDemo
+    } else if k == "auth" {
+        ExampleTab::AuthDemo
+    } else {
+        ExampleTab::Tasks
+    }
+}
+
+pub fn demo_form_rules(lang: Lang) -> [FormRule] {
+    [
+        rule_required("nombre", pick_text(lang, "Escribe tu nombre completo", "Enter your full name")),
+        rule("correo", pick_text(lang, "Introduce un correo válido con @", "Enter a valid email with @"), |v| str_contains(v, "@") and str_contains(v, ".")),
+        rule_required("pais", pick_text(lang, "Elige un país del selector", "Choose a country from the list")),
+        rule_required("equipo", pick_text(lang, "Elige el tamaño del equipo", "Select team size")),
+    ]
+}
+
+fn priority_badge(lang: Lang, prio: str) -> VNode {
+    if prio == "alta" {
+        kit_badge(Tone::Bad, pick_text(lang, "Alta", "High"))
+    } else if prio == "media" {
+        kit_badge(Tone::Warn, pick_text(lang, "Media", "Medium"))
+    } else {
+        kit_badge(Tone::Info, pick_text(lang, "Baja", "Low"))
+    }
+}
+
+fn view_tasks_demo(m: Model, send: fn(Msg)) -> VNode {
+    let lang = m.lang
+    let filtered = list_filter(m.tasks.items, |t| {
+        if m.tasks.filter == "active" {
+            not t.done
+        } else if m.tasks.filter == "done" {
+            t.done
+        } else {
+            true
+        }
+    })
+    let done_count = len(list_filter(m.tasks.items, |t| t.done))
+    let pending_count = len(m.tasks.items) - done_count
+
+    let list_nodes = if len(filtered) == 0 {
+        [kit_empty(
+            pick_text(lang, "Sin tareas en esta vista", "No tasks in this view"),
+            pick_text(lang, "Añade una nueva arriba o cambia el filtro.", "Add a task above or switch the filter."),
+            [],
+        )]
+    } else {
+        [ui_el("ul", "site-demo-list", list_map(filtered, |t| {
+            let txt_cls = if t.done { "site-demo-done" } else { "" }
+            ui_keyed("${t.id}", ui_el("li", "site-demo-item", [
+                ui_el("div", "site-demo-item-left", [
+                    ui_checkbox("", t.done, |_checked| send(Msg::TaskToggle(t.id))),
+                    priority_badge(lang, t.priority),
+                    ui_leaf("span", txt_cls, t.text),
+                ]),
+                kit_button(Kind::Danger, pick_text(lang, "Borrar", "Delete"), || send(Msg::TaskDelete(t.id))),
+            ]))
+        }))]
+    }
+
+    let filter_pill = |key: str, label: str| {
+        let cls = if m.tasks.filter == key { "site-pill site-pill-active" } else { "site-pill" }
+        VNode {
+            ..ui_el_attrs("button", cls, [ui_attr("type", "button")], [ui_leaf("span", "", label)]),
+            on_click: Some(|| send(Msg::TaskFilter(key))),
+        }
+    }
+
+    let prio_pill = |key: str, label: str| {
+        let cls = if m.tasks.priority_draft == key { "site-pill site-pill-active" } else { "site-pill" }
+        VNode {
+            ..ui_el_attrs("button", cls, [ui_attr("type", "button")], [ui_leaf("span", "", label)]),
+            on_click: Some(|| send(Msg::TaskPriority(key))),
+        }
+    }
+
+    let code = "module tareas\nimport \"std/app\"\nimport \"std/list\"\nimport \"std/storage\"\n\njson struct Tarea { id: int, texto: str, prio: str, hecha: bool }\n\nfn update(m: Modelo, msg: Msg) -> Modelo {\n    match msg {\n        Msg::Agregar => Modelo {\n            ..m,\n            borrador: \"\",\n            tareas: list_add(m.tareas, nueva),\n        },\n        Msg::LimpiarHechas => Modelo {\n            ..m,\n            tareas: list_filter(m.tareas, |t| not t.hecha),\n        },\n        Msg::Marcar(id) => Modelo {\n            ..m,\n            tareas: list_map(m.tareas, |t| if t.id == id { Tarea { ..t, hecha: not t.hecha } } else { t }),\n        },\n    }\n}\n\ntest \"añadir y limpiar\" {\n    init()\n    test_type(\".demo-task-input\", \"Auditar WASM\")\n    test_click(\"Añadir\")\n    assert(test_count(\".site-demo-item\") >= 1, \"creada\")\n}"
+
+    ui_el("div", "site-example-split", [
+        ui_el("div", "site-demo-panel", [
+            ui_el("div", "site-stage-bar", [
+                ui_leaf("h2", "site-card-title", pick_text(lang, "1. Tareas MVU + Prioridad + Storage", "1. MVU Tasks + Priority + Storage")),
+                kit_badge(Tone::Info, pick_text(lang, "${pending_count} pend. · ${done_count} hechas", "${pending_count} open · ${done_count} done")),
+            ]),
+            ui_form("site-demo-row", || send(Msg::TaskAdd), [
+                ui_input(
+                    "demo-task-input",
+                    pick_text(lang, "Nueva tarea...", "New task..."),
+                    m.tasks.draft,
+                    |s| send(Msg::TaskDraft(s)),
+                    |_k| {},
+                ),
+                kit_button(Kind::Primary, pick_text(lang, "Añadir", "Add"), || send(Msg::TaskAdd)),
+            ]),
+            ui_el("div", "site-demo-row", [
+                ui_leaf("span", "site-field-label", pick_text(lang, "Prioridad:", "Priority:")),
+                prio_pill("alta", pick_text(lang, "Alta", "High")),
+                prio_pill("media", pick_text(lang, "Media", "Medium")),
+                prio_pill("baja", pick_text(lang, "Baja", "Low")),
+            ]),
+            ui_el("div", "site-stage-bar", [
+                ui_el("div", "site-pill-row", [
+                    filter_pill("all", pick_text(lang, "Todas", "All")),
+                    filter_pill("active", pick_text(lang, "Activas", "Active")),
+                    filter_pill("done", pick_text(lang, "Hechas", "Done")),
+                ]),
+                kit_button(Kind::Plain, pick_text(lang, "Limpiar hechas", "Clear done"), || send(Msg::TaskClearDone)),
+            ]),
+            ui_el("div", "", list_nodes),
+        ]),
+        code_panel("tareas_mvu.rt", "MVU", code, lang, || send(Msg::CopyText(code))),
+    ])
+}
+
+fn decimal_to_minor_cents(d: Decimal) -> i64 {
+    let rounded = dec_round(d, 2)
+    rounded.units
+}
+
+fn line_total_dec(line: InvoiceLine) -> Decimal {
+    let unit_minor = match parse_money(line.unit, 2) {
+        Some(v) => v,
+        None => 0 as i64,
+    }
+    dec_mul(dec(unit_minor, 2), dec_int(line.qty))
+}
+
+pub fn finance_csv_rows(m: Model) -> [[str]] {
+    let mut rows: [[str]] = [["Concepto", "Precio", "Cantidad", "Subtotal"]]
+    for ln in m.finance.lines {
+        let sub = dec_text(dec_round(line_total_dec(ln), 2))
+        push(rows, [ln.desc, ln.unit, "${ln.qty}", sub])
+    }
+    rows
+}
+
+fn view_finance_demo(m: Model, send: fn(Msg)) -> VNode {
+    let lang = m.lang
+    let loc = pick_text(lang, "es-MX", "en-US")
+
+    let line_totals = list_map(m.finance.lines, |ln| line_total_dec(ln))
+    let bruto_dec = dec_sum(line_totals)
+
+    let disc_minor = match parse_money(m.finance.discount_pct, 2) {
+        Some(v) => v,
+        None => 0 as i64,
+    }
+    let disc_rate = match dec_div(dec(disc_minor, 2), dec_int(100), 4) {
+        Some(r) => r,
+        None => dec_int(0),
+    }
+    let disc_dec = dec_round(dec_mul(bruto_dec, disc_rate), 2)
+    let subtotal_dec = dec_sub(bruto_dec, disc_dec)
+
+    let tax_minor = match parse_money(m.finance.tax_pct, 2) {
+        Some(v) => v,
+        None => 0 as i64,
+    }
+    let tax_rate = match dec_div(dec(tax_minor, 2), dec_int(100), 4) {
+        Some(r) => r,
+        None => dec_int(0),
+    }
+    let tax_dec = dec_round(dec_mul(subtotal_dec, tax_rate), 2)
+    let total_dec = dec_add(subtotal_dec, tax_dec)
+
+    let exact_check = dec_text(dec_add(dec(10 as i64, 2), dec(20 as i64, 2)))
+    let csv_preview = csv_text(finance_csv_rows(m), ",")
+
+    let curr_pill = |code: str| {
+        let cls = if m.finance.currency == code { "site-pill site-pill-active" } else { "site-pill" }
+        VNode {
+            ..ui_el_attrs("button", cls, [ui_attr("type", "button")], [ui_leaf("span", "", code)]),
+            on_click: Some(|| send(Msg::FinCurrency(code))),
+        }
+    }
+
+    let line_nodes = list_map(m.finance.lines, |ln| {
+        let sub = format_money(decimal_to_minor_cents(line_total_dec(ln)), m.finance.currency, loc)
+        ui_keyed("${ln.id}", ui_el("li", "site-demo-item", [
+            ui_el("div", "site-demo-item-left", [
+                ui_leaf("strong", "", ln.desc),
+                ui_leaf("span", "site-card-body", "${ln.qty} × ${ln.unit} = ${sub}"),
+            ]),
+            kit_button(Kind::Danger, pick_text(lang, "Quitar", "Remove"), || send(Msg::FinDelLine(ln.id))),
+        ]))
+    })
+
+    let code = "import \"std/csv\"\nimport \"std/decimal\"\nimport \"std/format\"\n\nlet totales = list_map(lineas, |ln| dec_mul(ln.precio, dec_int(ln.cant)))\nlet bruto = dec_sum(totales)\nlet desc = dec_round(dec_mul(bruto, tasa_desc), 2)\nlet neto = dec_sub(bruto, desc)\nlet iva = dec_round(dec_mul(neto, tasa_iva), 2)\nlet total = dec_add(neto, iva)\n\n// Exportación directa desde WASM:\ncsv_save(\"cotizacion.csv\", filas, \",\")\n// dec_add(0.10, 0.20) == \"0.30\" exacto"
+
+    ui_el("div", "site-example-split", [
+        ui_el("div", "site-demo-panel", [
+            ui_el("div", "site-stage-bar", [
+                ui_leaf("h2", "site-card-title", pick_text(lang, "2. Cotizador multilínea exacto (Decimal + CSV)", "2. Multi-line Exact Quote (Decimal + CSV)")),
+                kit_button(Kind::Plain, pick_text(lang, "Exportar CSV", "Export CSV"), || send(Msg::FinExportCsv)),
+            ]),
+            ui_el("ul", "site-demo-list", line_nodes),
+            ui_el("div", "site-calc-grid", [
+                ui_el("div", "site-field-col", [
+                    ui_leaf("label", "site-field-label", pick_text(lang, "Concepto nuevo", "New item")),
+                    ui_input("", pick_text(lang, "Ej. Auditoría WASM", "e.g. WASM Audit"), m.finance.line_desc, |v| send(Msg::FinLineDesc(v)), |_k| {}),
+                ]),
+                ui_el("div", "site-field-col", [
+                    ui_leaf("label", "site-field-label", pick_text(lang, "Precio unitario", "Unit price")),
+                    ui_input("", "95.00", m.finance.line_unit, |v| send(Msg::FinLineUnit(v)), |_k| {}),
+                ]),
+            ]),
+            ui_el("div", "site-demo-row", [
+                ui_leaf("span", "site-field-label", pick_text(lang, "Cant: ${m.finance.line_qty}", "Qty: ${m.finance.line_qty}")),
+                kit_button(Kind::Plain, "-1", || send(Msg::FinLineQty(if m.finance.line_qty > 1 { m.finance.line_qty - 1 } else { 1 }))),
+                kit_button(Kind::Plain, "+1", || send(Msg::FinLineQty(m.finance.line_qty + 1))),
+                kit_button(Kind::Primary, pick_text(lang, "Agregar línea", "Add line"), || send(Msg::FinAddLine)),
+            ]),
+            ui_el("div", "site-calc-grid", [
+                ui_el("div", "site-field-col", [
+                    ui_leaf("label", "site-field-label", pick_text(lang, "Descuento (%)", "Discount (%)")),
+                    ui_input("", "5.00", m.finance.discount_pct, |v| send(Msg::FinDiscount(v)), |_k| {}),
+                ]),
+                ui_el("div", "site-field-col", [
+                    ui_leaf("label", "site-field-label", pick_text(lang, "IVA / Impuesto (%)", "Tax (%)")),
+                    ui_input("", "16.00", m.finance.tax_pct, |v| send(Msg::FinTax(v)), |_k| {}),
+                ]),
+            ]),
+            ui_el("div", "site-demo-row", [curr_pill("MXN"), curr_pill("USD"), curr_pill("EUR")]),
+            ui_el("div", "site-calc-summary", [
+                ui_el("div", "site-calc-line", [
+                    ui_leaf("span", "", pick_text(lang, "Subtotal bruto", "Gross subtotal")),
+                    ui_leaf("strong", "site-calc-sub", format_money(decimal_to_minor_cents(bruto_dec), m.finance.currency, loc)),
+                ]),
+                ui_el("div", "site-calc-line", [
+                    ui_leaf("span", "", pick_text(lang, "Descuento (${m.finance.discount_pct}%)", "Discount (${m.finance.discount_pct}%)")),
+                    ui_leaf("strong", "site-calc-sub", "-" + format_money(decimal_to_minor_cents(disc_dec), m.finance.currency, loc)),
+                ]),
+                ui_el("div", "site-calc-line", [
+                    ui_leaf("span", "", pick_text(lang, "Impuesto (${m.finance.tax_pct}%)", "Tax (${m.finance.tax_pct}%)")),
+                    ui_leaf("strong", "site-calc-sub", format_money(decimal_to_minor_cents(tax_dec), m.finance.currency, loc)),
+                ]),
+                ui_el("div", "site-calc-line site-calc-total", [
+                    ui_leaf("span", "", pick_text(lang, "Total exacto", "Exact total")),
+                    ui_leaf("span", "site-calc-total-val", format_money(decimal_to_minor_cents(total_dec), m.finance.currency, loc)),
+                ]),
+            ]),
+            ui_leaf("p", "site-card-body", pick_text(
+                lang,
+                "Base 10 en WASM: 0.10 + 0.20 = ${exact_check}. Vista previa CSV:",
+                "Base-10 in WASM: 0.10 + 0.20 = ${exact_check}. CSV preview:",
+            )),
+            code_panel("cotizacion.csv", "CSV", csv_preview, lang, || send(Msg::CopyText(csv_preview))),
+        ]),
+        code_panel("finanzas.rt", "DECIMAL", code, lang, || send(Msg::CopyText(code))),
+    ])
+}
+
+fn view_form_demo(m: Model, send: fn(Msg)) -> VNode {
+    let lang = m.lang
+    let country_opts = [
+        FormOption { value: "MX", label: pick_text(lang, "México (MX)", "Mexico (MX)") },
+        FormOption { value: "ES", label: pick_text(lang, "España (ES)", "Spain (ES)") },
+        FormOption { value: "US", label: pick_text(lang, "Estados Unidos (US)", "United States (US)") },
+        FormOption { value: "CO", label: "Colombia (CO)" },
+        FormOption { value: "AR", label: "Argentina (AR)" },
+        FormOption { value: "CL", label: "Chile (CL)" },
+    ]
+    let team_opts = [
+        FormOption { value: "", label: pick_text(lang, "Selecciona una opción", "Choose an option") },
+        FormOption { value: "solo", label: pick_text(lang, "1–3 desarrolladores", "1–3 developers") },
+        FormOption { value: "pyme", label: pick_text(lang, "4–20 desarrolladores", "4–20 developers") },
+        FormOption { value: "enterprise", label: pick_text(lang, "20+ empresarial", "20+ enterprise") },
+    ]
+
+    let pais_combo = Combo {
+        ..combo_field(
+            m.contact_form,
+            "pais",
+            pick_text(lang, "País (std/combo buscable)", "Country (searchable std/combo)"),
+            "",
+            ComboSource::Options(country_opts),
+            |fm| send(Msg::DemoFormMsg(fm)),
+        ),
+        labels: match lang { Lang::Es => combo_labels_es(), Lang::En => combo_labels_en() },
+    }
+
+    let code = "import \"std/combo\"\nimport \"std/form\"\nimport \"std/json\"\n\njson struct Solicitud { nombre: str, correo: str, pais: str, equipo: str }\n\nlet combo_pais = combo_field(m.form, \"pais\", \"País\", \"\", ComboSource::Options(paises), send_fm)\n\n// Al enviar con éxito:\nlet payload = json_stringify(solicitud_to_json(Solicitud {\n    nombre: form_value(f, \"nombre\"),\n    correo: form_value(f, \"correo\"),\n    pais: form_value(f, \"pais\"),\n    equipo: form_value(f, \"equipo\"),\n}))"
+
+    ui_el("div", "site-example-split", [
+        ui_el("div", "site-demo-panel", [
+            ui_leaf("h2", "site-card-title", pick_text(lang, "3. Formulario + Combo buscable + JSON", "3. Form + Searchable Combo + JSON")),
+            form_view(m.contact_form, "", || send(Msg::DemoFormSubmit), [
+                form_input(m.contact_form, "nombre", pick_text(lang, "Nombre", "Name"), [], |fm| send(Msg::DemoFormMsg(fm))),
+                form_input(m.contact_form, "correo", pick_text(lang, "Correo electrónico", "Email address"), [], |fm| send(Msg::DemoFormMsg(fm))),
+                combo_view(pais_combo),
+                form_select(m.contact_form, "equipo", pick_text(lang, "Tamaño del equipo", "Team size"), team_opts, |fm| send(Msg::DemoFormMsg(fm))),
+                kit_submit(pick_text(lang, "Validar y generar JSON", "Validate & emit JSON"), m.contact_form.sending),
+            ]),
+            if m.form_submitted != "" {
+                code_panel("payload.json", "JSON", m.form_submitted, lang, || send(Msg::CopyText(m.form_submitted)))
+            } else {
+                ui_leaf("span", "", "")
+            },
+        ]),
+        code_panel("formulario_combo.rt", "FORM", code, lang, || send(Msg::CopyText(code))),
+    ])
+}
+
+pub fn bench_rows() -> [BenchRow] {
+    [
+        BenchRow { id: "counter-raw", name_es: "Contador mínimo (sin stdlib)", name_en: "Minimal counter (no stdlib)", wasm_bytes: 595, mjs_bytes: 4692, target: "wasm-gc" },
+        BenchRow { id: "counter-app", name_es: "Contador con std/app", name_en: "Counter with std/app", wasm_bytes: 11606, mjs_bytes: 12297, target: "wasm-gc" },
+        BenchRow { id: "tasks", name_es: "Lista de tareas MVU", name_en: "MVU Task list", wasm_bytes: 14764, mjs_bytes: 12314, target: "wasm-gc" },
+        BenchRow { id: "gastos", name_es: "Gastos (std/form + std/table)", name_en: "Expenses (std/form + std/table)", wasm_bytes: 68589, mjs_bytes: 18934, target: "wasm-gc" },
+        BenchRow { id: "envios", name_es: "Portal Envíos (RBAC + facturas + i18n)", name_en: "Shipments Portal (RBAC + invoices + i18n)", wasm_bytes: 192449, mjs_bytes: 25954, target: "wasm-gc" },
+    ]
+}
+
+fn view_bench_demo(m: Model, send: fn(Msg)) -> VNode {
+    let lang = m.lang
+    let lbls = match lang {
+        Lang::Es => table_labels_es(),
+        Lang::En => table_labels_en(),
+    }
+    let tbl: Table<BenchRow> = Table {
+        id: "bench-table",
+        caption: pick_text(lang, "Tamaños reales de compilación RT+", "Real RT+ compilation sizes"),
+        columns: [
+            table_col(
+                "name",
+                pick_text(lang, "Proyecto", "Project"),
+                |r| ui_leaf("span", "", pick_text(lang, r.name_es, r.name_en)),
+                |a, b| a.name_es < b.name_es,
+            ),
+            table_col(
+                "wasm",
+                ".wasm (bytes)",
+                |r| ui_leaf("code", "", "${r.wasm_bytes} B"),
+                |a, b| a.wasm_bytes < b.wasm_bytes,
+            ),
+            table_col(
+                "mjs",
+                ".mjs (bytes)",
+                |r| ui_leaf("code", "", "${r.mjs_bytes} B"),
+                |a, b| a.mjs_bytes < b.mjs_bytes,
+            ),
+            table_col_plain(
+                "target",
+                "Target",
+                |r| kit_badge(Tone::Info, r.target),
+            ),
+        ],
+        row_key: |r| r.id,
+        row_name: |r| r.name_es,
+        selectable: true,
+        labels: lbls,
+    }
+    let rows = bench_rows()
+    let page_data = table_local(tbl, m.bench_table, rows, |r, q| {
+        let ql = str_lower(str_trim(q))
+        ql == "" or str_contains(str_lower(r.name_es), ql) or str_contains(str_lower(r.name_en), ql)
+    })
+
+    let selected_rows = list_filter(rows, |r| list_any(m.bench_table.selected, |sid| sid == r.id))
+    let selected_wasm = list_fold(selected_rows, 0, |acc, r| acc + r.wasm_bytes)
+    let selected_mjs = list_fold(selected_rows, 0, |acc, r| acc + r.mjs_bytes)
+
+    let code = "let tbl: Table<BenchRow> = Table {\n    id: \"bench-table\",\n    selectable: true,\n    ...\n}\nlet pagina = table_local(tbl, m.estado, filas, coincide)\nlet total_wasm = list_fold(seleccionadas, 0, |acc, r| acc + r.wasm_bytes)\ntable_view(tbl, m.estado, pagina, |msg| send(Msg::Tabla(msg)))"
+
+    ui_el("div", "site-example-split", [
+        ui_el("div", "site-demo-panel", [
+            ui_el("div", "site-stage-bar", [
+                ui_leaf("h2", "site-card-title", pick_text(lang, "4. Tabla seleccionable + CSV (std/table)", "4. Selectable Table + CSV (std/table)")),
+                kit_button(Kind::Plain, pick_text(lang, "Descargar CSV", "Download CSV"), || send(Msg::BenchExportCsv)),
+            ]),
+            ui_input(
+                "",
+                pick_text(lang, "Filtrar proyecto...", "Filter project..."),
+                m.bench_table.query,
+                |q| send(Msg::BenchTable(TableMsg::Query(q))),
+                |_k| {},
+            ),
+            kit_badge(Tone::Info, pick_text(
+                lang,
+                "Seleccionados: ${len(selected_rows)} · Suma .wasm: ${selected_wasm} B · .mjs: ${selected_mjs} B",
+                "Selected: ${len(selected_rows)} · Sum .wasm: ${selected_wasm} B · .mjs: ${selected_mjs} B",
+            )),
+            ui_el("div", "site-compare-wrap", [
+                table_view(tbl, m.bench_table, page_data, |x| send(Msg::BenchTable(x))),
+            ]),
+        ]),
+        code_panel("tabla_benchmarks.rt", "TABLE", code, lang, || send(Msg::CopyText(code))),
+    ])
+}
+
+fn view_canvas_demo(m: Model, send: fn(Msg)) -> VNode {
+    let lang = m.lang
+    let mode_pill = |key: str, label: str| {
+        let cls = if m.canvas_mode == key { "site-pill site-pill-active" } else { "site-pill" }
+        VNode {
+            ..ui_el_attrs("button", cls, [ui_attr("type", "button")], [ui_leaf("span", "", label)]),
+            on_click: Some(|| send(Msg::CanvasMode(key))),
+        }
+    }
+
+    let code = "import \"std/canvas\"\n\nfn pintar_grafica(modo: str) {\n    let ctx = canvas_get(\"#bench-canvas\")\n    if ctx == 0 { return }\n    canvas_clear(ctx, 560, 260)\n    canvas_fill_style(ctx, \"#5AA2FF\")\n    canvas_fill_rect(ctx, 160, 44, ancho, 28)\n    canvas_fill_text(ctx, etiqueta, 16, 63)\n}"
+
+    ui_el("div", "site-example-split", [
+        ui_el("div", "site-demo-panel", [
+            ui_leaf("h2", "site-card-title", pick_text(lang, "5. Gráfica 2D dibujada desde WASM (std/canvas)", "5. 2D Chart Drawn from WASM (std/canvas)")),
+            ui_leaf("p", "site-card-body", pick_text(
+                lang,
+                "Comparativa en KB dibujada directamente sobre `<canvas>` por `std/canvas` desde WebAssembly:",
+                "KB comparison drawn directly onto `<canvas>` by `std/canvas` from WebAssembly:",
+            )),
+            ui_el("div", "site-pill-row", [
+                mode_pill("raw", pick_text(lang, "Sin comprimir (KB)", "Uncompressed (KB)")),
+                mode_pill("gzip", pick_text(lang, "Comprimido .gz (KB)", "Gzipped .gz (KB)")),
+            ]),
+            ui_el("div", "site-canvas-box", [
+                kit_html_leaf("canvas", "site-canvas-el", [
+                    kit_attr("id", "bench-canvas"),
+                    kit_attr("width", "560"),
+                    kit_attr("height", "260"),
+                    kit_aria("label", pick_text(lang, "Gráfica comparativa de tamaños en WebAssembly", "WebAssembly size comparison chart")),
+                ], ""),
+            ]),
+        ]),
+        code_panel("grafica_canvas.rt", "CANVAS", code, lang, || send(Msg::CopyText(code))),
+    ])
+}
+
+pub fn role_grants(role: str) -> [str] {
+    if role == "admin" {
+        ["*"]
+    } else if role == "operator" {
+        ["envios.*", "facturas.ver", "reportes.ver"]
+    } else {
+        ["docs.ver"]
+    }
+}
+
+fn view_auth_demo(m: Model, send: fn(Msg)) -> VNode {
+    let lang = m.lang
+    let grants = role_grants(m.auth_role)
+    let rules = [
+        route_need("/envios", "envios.ver"),
+        route_need("/facturas", "facturas.ver"),
+        route_need("/usuarios", "usuarios.editar"),
+        route_need("/docs", "docs.ver"),
+    ]
+
+    let role_pill = |key: str, label: str| {
+        let cls = if m.auth_role == key { "site-pill site-pill-active" } else { "site-pill" }
+        VNode {
+            ..ui_el_attrs("button", cls, [ui_attr("type", "button")], [ui_leaf("span", "", label)]),
+            on_click: Some(|| send(Msg::AuthRole(key))),
+        }
+    }
+
+    let perm_row = |perm: str, label: str| {
+        let ok = auth_can(grants, perm)
+        ui_el("div", "site-rbac-item", [
+            ui_el("div", "", [
+                ui_leaf("strong", "", label),
+                ui_leaf("div", "site-card-body", perm),
+            ]),
+            kit_badge(
+                if ok { Tone::Good } else { Tone::Bad },
+                if ok { pick_text(lang, "Permitido", "Allowed") } else { pick_text(lang, "Bloqueado", "Denied") },
+            ),
+        ])
+    }
+
+    let route_row = |path: str| {
+        let ok = route_allowed(rules, grants, path)
+        ui_el("div", "site-rbac-item", [
+            ui_leaf("code", "", path),
+            kit_badge(
+                if ok { Tone::Good } else { Tone::Bad },
+                if ok { "200 OK" } else { "403 Forbidden" },
+            ),
+        ])
+    }
+
+    let code = "import \"std/auth\"\n\nlet permisos = [\"envios.*\", \"facturas.ver\"]\nlet puede_enviar = auth_can(permisos, \"envios.crear\") // true\nlet puede_admin = auth_can(permisos, \"usuarios.editar\") // false\n\nlet reglas = [\n    route_need(\"/envios\", \"envios.ver\"),\n    route_need(\"/usuarios\", \"usuarios.editar\"),\n]\nlet acceso = route_allowed(reglas, permisos, ruta_actual)"
+
+    ui_el("div", "site-example-split", [
+        ui_el("div", "site-demo-panel", [
+            ui_leaf("h2", "site-card-title", pick_text(lang, "6. Control de acceso RBAC (std/auth)", "6. RBAC Access Control (std/auth)")),
+            ui_leaf("p", "site-card-body", pick_text(
+                lang,
+                "Cambia de rol para evaluar `auth_can` (comodines `envios.*` y `*`) y `route_allowed` en vivo:",
+                "Switch roles to evaluate `auth_can` (`envios.*` and `*` wildcards) and `route_allowed` live:",
+            )),
+            ui_el("div", "site-pill-row", [
+                role_pill("guest", pick_text(lang, "Invitado (docs.ver)", "Guest (docs.ver)")),
+                role_pill("operator", pick_text(lang, "Operador (envios.*)", "Operator (envios.*)")),
+                role_pill("admin", pick_text(lang, "Admin (*)", "Admin (*)")),
+            ]),
+            ui_leaf("h3", "site-footer-title", pick_text(lang, "Permisos por acción", "Action permissions")),
+            ui_el("div", "site-rbac-grid", [
+                perm_row("docs.ver", pick_text(lang, "Leer docs", "Read docs")),
+                perm_row("envios.crear", pick_text(lang, "Crear envío", "Create shipment")),
+                perm_row("facturas.ver", pick_text(lang, "Ver facturas", "View invoices")),
+                perm_row("usuarios.editar", pick_text(lang, "Editar usuarios", "Edit users")),
+            ]),
+            ui_leaf("h3", "site-footer-title", pick_text(lang, "Guardia de rutas (route_allowed)", "Route guard (route_allowed)")),
+            ui_el("div", "site-rbac-grid", [
+                route_row("/docs"),
+                route_row("/envios"),
+                route_row("/facturas"),
+                route_row("/usuarios"),
+            ]),
+        ]),
+        code_panel("permisos_rbac.rt", "AUTH", code, lang, || send(Msg::CopyText(code))),
+    ])
+}
+
+pub fn view_examples(m: Model, send: fn(Msg)) -> VNode {
+    let lang = m.lang
+    let tabs = [
+        Tab { key: "tasks", label: pick_text(lang, "Tareas MVU", "MVU Tasks") },
+        Tab { key: "finance", label: pick_text(lang, "Decimal + CSV", "Decimal + CSV") },
+        Tab { key: "form", label: pick_text(lang, "Form + Combo", "Form + Combo") },
+        Tab { key: "bench", label: pick_text(lang, "Tabla + Selección", "Table + Select") },
+        Tab { key: "canvas", label: pick_text(lang, "Gráfica Canvas", "Canvas Chart") },
+        Tab { key: "auth", label: pick_text(lang, "RBAC Auth", "RBAC Auth") },
+    ]
+
+    let panel = match m.example_tab {
+        ExampleTab::Tasks => view_tasks_demo(m, send),
+        ExampleTab::Finance => view_finance_demo(m, send),
+        ExampleTab::FormDemo => view_form_demo(m, send),
+        ExampleTab::BenchTable => view_bench_demo(m, send),
+        ExampleTab::CanvasDemo => view_canvas_demo(m, send),
+        ExampleTab::AuthDemo => view_auth_demo(m, send),
+    }
+
+    ui_el("div", "", [
+        ui_el("header", "site-page-head", [
+            ui_el_attrs("h1", "", [ui_attr("id", "titulo"), ui_attr("tabindex", "-1")], [
+                ui_leaf("span", "", pick_text(lang, "Ejemplos interactivos en WebAssembly", "Interactive WebAssembly Examples")),
+            ]),
+            ui_leaf("p", "site-page-lead", pick_text(
+                lang,
+                "6 aplicaciones reales ejecutándose dentro del binario `.wasm` de rtplus.dev, junto a su código fuente RT+.",
+                "6 real applications running live inside `rtplus.dev`'s `.wasm` binary alongside their RT+ source code.",
+            )),
+        ]),
+        kit_tabs(
+            "examples-tabs",
+            pick_text(lang, "Selector de ejemplos WASM", "WASM examples switcher"),
+            tabs,
+            example_tab_key(m.example_tab),
+            |k| send(Msg::SetExampleTab(example_tab_from(k))),
+            panel,
+        ),
+    ])
+}

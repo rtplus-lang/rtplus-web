@@ -1,0 +1,169 @@
+module page_stdlib
+
+import "std/kit"
+import "std/list"
+import "std/table"
+import "std/text"
+import "std/ui"
+import "@/data/stdlib.rt"
+import "@/i18n_data.rt"
+import "@/model.rt"
+import "@/components/ui_shared.rt"
+
+fn cat_label(lang: Lang, cat: str) -> str {
+    if cat == "ui" {
+        pick_text(lang, "Pantalla y UI", "UI & Shell")
+    } else if cat == "business" {
+        pick_text(lang, "Empresarial", "Enterprise")
+    } else if cat == "data" {
+        pick_text(lang, "Datos y Formato", "Data & Format")
+    } else {
+        pick_text(lang, "Plataforma y Tests", "Platform & Tests")
+    }
+}
+
+fn find_selected_mod(mods: [StdModule], name: str) -> StdModule {
+    match list_find(mods, |m| m.name == name) {
+        Some(found) => found,
+        None => mods[0],
+    }
+}
+
+fn mod_matches(item: StdModule, q: str) -> bool {
+    let ql = str_lower(str_trim(q))
+    if ql == "" {
+        true
+    } else {
+        str_contains(str_lower(item.name), ql)
+            or str_contains(str_lower(item.desc_es), ql)
+            or str_contains(str_lower(item.desc_en), ql)
+    }
+}
+
+pub fn view_stdlib(m: Model, send: fn(Msg)) -> VNode {
+    let lang = m.lang
+    let all = std_modules()
+    let by_cat = if m.stdlib_cat == "all" {
+        all
+    } else {
+        list_filter(all, |x| x.cat == m.stdlib_cat)
+    }
+
+    let lbls = match lang {
+        Lang::Es => table_labels_es(),
+        Lang::En => table_labels_en(),
+    }
+
+    let tbl: Table<StdModule> = Table {
+        id: "stdlib-table",
+        caption: pick_text(lang, "Módulos estándar de RT+", "RT+ Standard Library Modules"),
+        columns: [
+            table_col(
+                "name",
+                pick_text(lang, "Módulo", "Module"),
+                |r| ui_leaf("code", "", r.name),
+                |a, b| a.name < b.name,
+            ),
+            table_col(
+                "cat",
+                pick_text(lang, "Área", "Area"),
+                |r| kit_badge(Tone::Info, cat_label(lang, r.cat)),
+                |a, b| a.cat < b.cat,
+            ),
+            table_col_plain(
+                "desc",
+                pick_text(lang, "Propósito", "Purpose"),
+                |r| ui_leaf("span", "", pick_text(lang, r.desc_es, r.desc_en)),
+            ),
+            table_col_plain(
+                "act",
+                pick_text(lang, "Detalle", "Inspect"),
+                |r| kit_button(
+                    if r.name == m.stdlib_selected { Kind::Primary } else { Kind::Plain },
+                    pick_text(lang, "Ver", "View"),
+                    || send(Msg::StdlibPick(r.name)),
+                ),
+            ),
+        ],
+        row_key: |r| r.name,
+        row_name: |r| r.name,
+        selectable: false,
+        labels: lbls,
+    }
+
+    let page_data = table_local(tbl, m.stdlib_table, by_cat, mod_matches)
+    let selected = find_selected_mod(all, m.stdlib_selected)
+
+    let cat_pill = |key: str, label: str| {
+        let cls = if m.stdlib_cat == key { "site-pill site-pill-active" } else { "site-pill" }
+        VNode {
+            ..ui_el_attrs("button", cls, [ui_attr("type", "button")], [ui_leaf("span", "", label)]),
+            on_click: Some(|| send(Msg::StdlibCat(key))),
+        }
+    }
+
+    let base_search = ui_input(
+        "stdlib-search",
+        pick_text(lang, "Buscar módulo o función (ej. decimal, table, router)...", "Search module or feature (e.g. decimal, table, router)..."),
+        m.stdlib_table.query,
+        |q| send(Msg::StdlibTable(TableMsg::Query(q))),
+        |_k| {},
+    )
+    let search_input = VNode {
+        ..base_search,
+        attrs: list_concat(base_search.attrs, [
+            ui_attr("id", "stdlib-search"),
+            ui_aria("label", pick_text(lang, "Buscar en biblioteca estándar", "Search standard library")),
+        ]),
+    }
+
+    let table_block = if page_data.total == 0 {
+        kit_empty(
+            pick_text(lang, "Ningún módulo coincide", "No matching modules"),
+            pick_text(lang, "Prueba otra palabra clave o vuelve a mostrar todas las categorías.", "Try another keyword or reset the category filter."),
+            [kit_button(Kind::Primary, pick_text(lang, "Restablecer filtros", "Reset filters"), || send(Msg::StdlibCat("all")))],
+        )
+    } else {
+        table_view(tbl, m.stdlib_table, page_data, |tmsg| send(Msg::StdlibTable(tmsg)))
+    }
+
+    let sig_nodes = list_map(selected.signatures, |s| ui_leaf("li", "site-sig-item", s))
+    let imp_line = "import \"" + selected.name + "\""
+
+    ui_el("div", "", [
+        ui_el("header", "site-page-head", [
+            ui_el_attrs("h1", "", [ui_attr("id", "titulo"), ui_attr("tabindex", "-1")], [
+                ui_leaf("span", "", pick_text(lang, "Biblioteca estándar (33 módulos)", "Standard Library (33 modules)")),
+            ]),
+            ui_leaf("p", "site-page-lead", pick_text(
+                lang,
+                "Incluida con `rtplus 0.1.0` sin paquetes externos. Esta tabla usa `std/table` compilado a WebAssembly.",
+                "Bundled with `rtplus 0.1.0` with zero external packages. This explorer is powered by `std/table` in WebAssembly.",
+            )),
+        ]),
+        ui_el("div", "site-stdlib-toolbar", [
+            ui_el("div", "site-pill-row", [
+                cat_pill("all", pick_text(lang, "Todos (33)", "All (33)")),
+                cat_pill("ui", pick_text(lang, "Pantalla", "UI")),
+                cat_pill("business", pick_text(lang, "Empresarial", "Enterprise")),
+                cat_pill("data", pick_text(lang, "Datos", "Data")),
+                cat_pill("platform", pick_text(lang, "Plataforma", "Platform")),
+            ]),
+            ui_el("div", "site-search-box", [search_input]),
+        ]),
+        ui_el("div", "site-stdlib-layout", [
+            ui_el("div", "site-stdlib-table-box", [table_block]),
+            ui_el("aside", "site-stdlib-detail", [
+                ui_el("div", "site-stage-bar", [
+                    ui_leaf("h2", "site-card-title", selected.name),
+                    kit_badge(Tone::Good, cat_label(lang, selected.cat)),
+                ]),
+                ui_leaf("p", "site-card-body", pick_text(lang, selected.desc_es, selected.desc_en)),
+                code_panel("import", "RT+", imp_line, lang, || send(Msg::CopyText(imp_line))),
+                ui_leaf("h3", "site-footer-title", pick_text(lang, "Firmas principales", "Key signatures")),
+                ui_el("ul", "site-sig-list", sig_nodes),
+                code_panel(selected.name, "SNIPPET", selected.snippet, lang, || send(Msg::CopyText(selected.snippet))),
+            ]),
+        ]),
+    ])
+}

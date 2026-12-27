@@ -1,0 +1,225 @@
+module page_community
+
+import "std/kit"
+import "std/ui"
+import "@/i18n_data.rt"
+import "@/model.rt"
+import "@/components/ui_shared.rt"
+
+fn tier_card(name: str, price: str, summary: str, perks: [str], lang: Lang, send: fn(Msg), highlighted: bool) -> VNode {
+    let cls = if highlighted { "site-pillar-card" } else { "site-feature-card" }
+    let items = [
+        ui_el("li", "", [ui_leaf("span", "", perks[0])]),
+        ui_el("li", "", [ui_leaf("span", "", perks[1])]),
+        ui_el("li", "", [ui_leaf("span", "", perks[2])]),
+    ]
+    ui_el("article", cls, [
+        ui_el("div", "site-stage-bar", [
+            ui_leaf("h3", "site-card-title", name),
+            kit_badge(if highlighted { Tone::Good } else { Tone::Info }, price),
+        ]),
+        ui_leaf("p", "site-card-body", summary),
+        ui_el("ul", "site-footer-list", items),
+        ui_el("div", "site-btn-row", [
+            ui_el_attrs("a", "site-cta-secondary", [ui_attr("href", "mailto:${CONTACT_EMAIL}?subject=Sponsor%20RT%2B%20(${name})")], [
+                ui_leaf("span", "", pick_text(lang, "Patrocinar", "Sponsor")),
+            ]),
+            kit_button(Kind::Plain, pick_text(lang, "Copiar correo", "Copy email"), || send(Msg::CopyText(CONTACT_EMAIL))),
+        ]),
+    ])
+}
+
+fn area_card(title: str, badge: str, body: str) -> VNode {
+    ui_el("article", "site-feature-card", [
+        ui_el("div", "site-stage-bar", [
+            ui_leaf("h3", "site-card-title", title),
+            kit_badge(Tone::Info, badge),
+        ]),
+        ui_leaf("p", "site-card-body", body),
+    ])
+}
+
+pub fn view_community(m: Model, send: fn(Msg)) -> VNode {
+    let lang = m.lang
+    let contrib_cmds = "cargo build --all-targets\ncargo test\ncargo run -- test examples/"
+
+    ui_el("div", "", [
+        ui_el("header", "site-page-head", [
+            ui_el_attrs("h1", "", [ui_attr("id", "titulo"), ui_attr("tabindex", "-1")], [
+                ui_leaf("span", "", pick_text(lang, "Comunidad, Sponsors y Gobernanza", "Community, Sponsors & Governance")),
+            ]),
+            ui_leaf("p", "site-page-lead", pick_text(
+                lang,
+                "Creado por RFJ Software como proyecto abierto bajo licencia dual MIT / Apache 2.0, sin vendor lock-in y financiado de forma transparente por su comunidad.",
+                "Created by RFJ Software as an open project under dual MIT / Apache 2.0 licensing, with zero vendor lock-in and transparent community funding.",
+            )),
+        ]),
+
+        // 1. Donaciones Individuales
+        ui_el("section", "site-section", [
+            ui_el("div", "site-section-head", [
+                ui_leaf("h2", "site-section-title", pick_text(lang, "Donaciones individuales", "Individual sponsorships")),
+                ui_leaf("p", "site-section-sub", pick_text(
+                    lang,
+                    "Para desarrolladores independientes que desean apoyar el crecimiento sostenible de RT+.",
+                    "For independent developers backing the sustainable growth of RT+.",
+                )),
+            ]),
+            ui_el("div", "site-grid-3", [
+                tier_card(
+                    "Supporter",
+                    "$5 USD / mes",
+                    pick_text(lang, "Respaldo inicial al lenguaje y a la comunidad abierta.", "Foundational backing for the language and open community."),
+                    [
+                        pick_text(lang, "Insignia oficial de Sponsor en GitHub y comunidad.", "Official Sponsor badge on GitHub and community."),
+                        pick_text(lang, "Mención de agradecimiento en CONTRIBUTORS.md.", "Thank-you credit in CONTRIBUTORS.md."),
+                        pick_text(lang, "Apoyo directo a la infraestructura abierta.", "Direct support for open infrastructure."),
+                    ],
+                    lang,
+                    send,
+                    false,
+                ),
+                tier_card(
+                    "Builder",
+                    "$15 USD / mes",
+                    pick_text(lang, "Para quienes construyen con RT+ y quieren participar en su rumbo.", "For builders shipping with RT+ who want a voice in priorities."),
+                    [
+                        pick_text(lang, "Todo lo incluido en Supporter.", "Everything in Supporter."),
+                        pick_text(lang, "Acceso anticipado a notas técnicas y borradores de RFCs.", "Early access to technical release notes and RFC drafts."),
+                        pick_text(lang, "Voto en encuestas trimestrales de prioridad para std/.", "Vote in quarterly std/ library priority polls."),
+                    ],
+                    lang,
+                    send,
+                    false,
+                ),
+                tier_card(
+                    "Sustainer",
+                    "$50 USD / mes",
+                    pick_text(lang, "Impulso sostenido para aceleradores clave del ecosistema.", "Sustained support for core ecosystem accelerators."),
+                    [
+                        pick_text(lang, "Todo lo incluido en Builder.", "Everything in Builder."),
+                        pick_text(lang, "Mención destacada en rtplus.dev/comunidad.", "Featured credit on rtplus.dev/comunidad."),
+                        pick_text(lang, "Prioridad al revisar dudas técnicas o propuestas.", "Priority review on technical questions and proposals."),
+                    ],
+                    lang,
+                    send,
+                    true,
+                ),
+            ]),
+        ]),
+
+        // 2. Patrocinios Corporativos
+        ui_el("section", "site-section", [
+            ui_el("div", "site-section-head", [
+                ui_leaf("h2", "site-section-title", pick_text(lang, "Patrocinios corporativos", "Corporate sponsorships")),
+                ui_leaf("p", "site-section-sub", pick_text(
+                    lang,
+                    "Para empresas y estudios que adoptan RT+ o invierten en WebAssembly. RFJ Software emite factura comercial cuando se requiera.",
+                    "For companies and studios adopting RT+ or investing in WebAssembly. RFJ Software issues commercial invoices upon request.",
+                )),
+            ]),
+            ui_el("div", "site-grid-3", [
+                tier_card(
+                    pick_text(lang, "Bronce", "Bronze"),
+                    "$100 USD / mes",
+                    pick_text(lang, "Visibilidad de marca y respaldo oficial al proyecto.", "Brand visibility and official project backing."),
+                    [
+                        pick_text(lang, "Logo y enlace de tu empresa en rtplus.dev/comunidad.", "Company logo and link on rtplus.dev/comunidad."),
+                        pick_text(lang, "Reconocimiento en notas de cada versión menor (0.x).", "Credit in every minor release (0.x) notes."),
+                        pick_text(lang, "Facturación directa disponible vía RFJ Software.", "Direct invoicing available via RFJ Software."),
+                    ],
+                    lang,
+                    send,
+                    false,
+                ),
+                tier_card(
+                    pick_text(lang, "Plata", "Silver"),
+                    "$350 USD / mes",
+                    pick_text(lang, "Para equipos en producción que requieren respuesta ágil.", "For production teams requiring fast engineering response."),
+                    [
+                        pick_text(lang, "Todo lo incluido en Bronce + logo en README.md.", "Everything in Bronze + logo in README.md."),
+                        pick_text(lang, "Triaje prioritario en issues críticos o regresiones.", "Priority triage on critical issues and regressions."),
+                        pick_text(lang, "Sesión técnica trimestral (30 min) con el equipo core.", "Quarterly 30-min sync with the core engineering team."),
+                    ],
+                    lang,
+                    send,
+                    false,
+                ),
+                tier_card(
+                    pick_text(lang, "Oro", "Gold"),
+                    "$1,000+ USD / mes",
+                    pick_text(lang, "Alianza estratégica con influencia directa en WebAssembly.", "Strategic partnership with direct WebAssembly roadmap influence."),
+                    [
+                        pick_text(lang, "Presencia destacada en la portada de rtplus.dev.", "Featured placement on the rtplus.dev homepage."),
+                        pick_text(lang, "Influencia directa en la hoja de ruta de std/ y wasm-gc.", "Direct influence on std/ and wasm-gc roadmap."),
+                        pick_text(lang, "Canal directo con mantenedores para soporte de arquitectura.", "Direct maintainer channel for architecture support."),
+                    ],
+                    lang,
+                    send,
+                    true,
+                ),
+            ]),
+        ]),
+
+        // 3. Transparencia Financiera y Gobernanza
+        ui_el("section", "site-section", [
+            ui_el("div", "site-section-head", [
+                ui_leaf("h2", "site-section-title", pick_text(lang, "Gobernanza abierta y transparencia financiera", "Open governance & financial transparency")),
+                ui_leaf("p", "site-section-sub", pick_text(
+                    lang,
+                    "RFJ Software actúa como Creador y Patrocinador Fundador, pero el código de RT+ es un bien público protegido de forma irrevocable bajo MIT / Apache 2.0.",
+                    "RFJ Software serves as Creator and Founding Sponsor, while RT+ code remains an irrevocable public good under MIT / Apache 2.0.",
+                )),
+            ]),
+            ui_el("div", "site-grid-2", [
+                area_card(
+                    pick_text(lang, "Ingeniería del compilador y std/", "Compiler & std/ engineering"),
+                    "~60%",
+                    pick_text(lang, "Horas de desarrollo en el compilador Rust, optimización de binarios `.wasm`, pruebas y nuevos módulos estándar.", "Engineering hours on the Rust compiler, `.wasm` size/speed optimizations, test coverage, and std/ modules."),
+                ),
+                area_card(
+                    pick_text(lang, "Infraestructura y distribución", "Infrastructure & distribution"),
+                    "~15%",
+                    pick_text(lang, "Alojamiento de binarios e instaladores en Cloudflare R2, servidores CI/CD multi-plataforma y dominio rtplus.dev.", "Binary & installer hosting on Cloudflare R2, multi-platform CI/CD runners, and rtplus.dev operations."),
+                ),
+                area_card(
+                    pick_text(lang, "Documentación, ejemplos y DevRel", "Documentation, examples & DevRel"),
+                    "~15%",
+                    pick_text(lang, "Manuales técnicos bilingües ES/EN, guías de migración, aplicaciones de ejemplo y soporte comunitario.", "Bilingual ES/EN technical manuals, migration guides, live sample apps, and community support."),
+                ),
+                area_card(
+                    pick_text(lang, "Benchmarks, auditorías y seguridad", "Benchmarks, audits & security"),
+                    "~10%",
+                    pick_text(lang, "Pruebas reproducibles de rendimiento, validación OWASP/`csp = strict` y auditorías del puente WebAssembly.", "Reproducible performance benchmarks, OWASP/`csp = strict` validation, and WebAssembly bridge audits."),
+                ),
+            ]),
+        ]),
+
+        // 4. Llamado a Colaboradores Técnicos
+        ui_el("section", "site-section", [
+            ui_el("div", "site-contrib-box", [
+                ui_el("div", "site-hero-copy", [
+                    ui_leaf("h2", "site-section-title", pick_text(lang, "¿Quieres contribuir con código o patrocinar RT+?", "Want to contribute code or sponsor RT+?")),
+                    ui_leaf("p", "site-section-sub", pick_text(
+                        lang,
+                        "Los cambios del lenguaje se discuten mediante RFCs abiertos y Pull Requests. Escríbenos a ${CONTACT_EMAIL} para sumarte al desarrollo o coordinar un patrocinio.",
+                        "Language changes are discussed via open RFCs and Pull Requests. Write to ${CONTACT_EMAIL} to join development or arrange a sponsorship.",
+                    )),
+                ]),
+                ui_el("div", "site-btn-row", [
+                    ui_el_attrs("a", "site-cta-primary", [ui_attr("href", "mailto:${CONTACT_EMAIL}?subject=RT%2B%20Colaboracion%20o%20Patrocinio")], [
+                        ui_leaf("span", "", pick_text(lang, "Escribir a ${CONTACT_EMAIL}", "Email ${CONTACT_EMAIL}")),
+                    ]),
+                    ui_el_attrs("a", "site-cta-secondary", [ui_attr("href", GITHUB_ORG_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
+                        ui_leaf("span", "", "GitHub (rtplus-lang)"),
+                    ]),
+                    kit_button(Kind::Plain, pick_text(lang, "Copiar correo", "Copy email"), || send(Msg::CopyText(CONTACT_EMAIL))),
+                ]),
+            ]),
+            ui_el("div", "site-section-head", [
+                ui_leaf("h3", "site-card-title", pick_text(lang, "Verificación local antes de abrir un Pull Request", "Local verification before opening a Pull Request")),
+            ]),
+            code_panel("CONTRIBUTING.md", "RUST", contrib_cmds, lang, || send(Msg::CopyText(contrib_cmds))),
+        ]),
+    ])
+}

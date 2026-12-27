@@ -1,0 +1,524 @@
+module page_home
+
+import "std/kit"
+import "std/ui"
+import "@/i18n_data.rt"
+import "@/model.rt"
+import "@/components/ui_shared.rt"
+
+fn hero_tab_key(t: HeroTab) -> str {
+    match t {
+        HeroTab::Counter => "counter",
+        HeroTab::Rules => "rules",
+        HeroTab::Security => "security",
+    }
+}
+
+fn hero_tab_from(k: str) -> HeroTab {
+    if k == "rules" {
+        HeroTab::Rules
+    } else if k == "security" {
+        HeroTab::Security
+    } else {
+        HeroTab::Counter
+    }
+}
+
+fn hero_panel_content(m: Model, send: fn(Msg)) -> VNode {
+    let lang = m.lang
+    match m.hero_tab {
+        HeroTab::Counter => {
+            let code = "module contador\nimport \"std/app\"\n\nenum Msg { Sumar }\n\nfn update(n: int, msg: Msg) -> int {\n    match msg { Msg::Sumar => n + 1 }\n}\n\nfn view(n: int, send: fn(Msg)) -> VNode {\n    ui_btn(\"primary\", \"Clics: \${n}\",\n        || send(Msg::Sumar))\n}"
+            ui_el("div", "", [
+                code_panel("contador.rt", "WASM-GC", code, lang, || send(Msg::CopyText(code))),
+                ui_el("div", "site-stage-live", [
+                    ui_leaf("span", "site-stage-count", pick_text(lang, "Ejecución real: ${m.hero_clicks}", "Live WASM state: ${m.hero_clicks}")),
+                    ui_el("div", "site-btn-row", [
+                        kit_button(Kind::Primary, pick_text(lang, "Sumar +1", "Add +1"), || send(Msg::HeroInc)),
+                        kit_button(Kind::Plain, pick_text(lang, "Reiniciar", "Reset"), || send(Msg::HeroReset)),
+                    ]),
+                ]),
+            ])
+        },
+        HeroTab::Rules => {
+            let code = "fn aplicar_descuento(p: Precio, pct: Decimal) -> Precio {\n    let neto = dec_mul(p.base, pct)\n    Precio { ..p, final: dec_round(neto, 2) }\n}"
+            ui_el("div", "", [
+                code_panel("inmutable.rt", "PURE", code, lang, || send(Msg::CopyText(code))),
+                ui_el("div", "site-stage-live", [
+                    ui_leaf("span", "site-card-body", pick_text(
+                        lang,
+                        "Sin `null`, sin mutación compartida y con `match` exhaustivo verificado al compilar.",
+                        "Zero `null`, zero shared mutation, and exhaustive `match` verified at compile time.",
+                    )),
+                ]),
+            ])
+        },
+        HeroTab::Security => {
+            let code = "[check]\nstrict = true\n\n[security]\ncsp = \"strict\"\n# dist/_headers listo para Cloudflare Pages"
+            ui_el("div", "", [
+                code_panel("rt.toml", "OWASP", code, lang, || send(Msg::CopyText(code))),
+                ui_el("div", "site-stage-live", [
+                    ui_leaf("span", "site-card-body", pick_text(
+                        lang,
+                        "CSP estricta, validación de clases CSS y sin `innerHTML` implícito por defecto.",
+                        "Strict CSP, CSS class validation, and no implicit `innerHTML` by default.",
+                    )),
+                ]),
+            ])
+        },
+    }
+}
+
+fn tour_panel_content(m: Model, send: fn(Msg)) -> VNode {
+    let lang = m.lang
+    let step = m.tour_step
+    if step == "match" {
+        let code = "enum Estado { Pendiente, Enviado(str), Entregado }\n\nfn etiqueta(e: Estado) -> str {\n    match e {\n        Estado::Pendiente => \"En preparación\",\n        Estado::Enviado(guia) => \"Guía: \${guia}\",\n        Estado::Entregado => \"Completado\",\n    }\n}"
+        ui_el("div", "site-example-split", [
+            ui_el("div", "site-demo-panel", [
+                ui_leaf("h3", "site-card-title", pick_text(lang, "Enums con datos y match exhaustivo", "Algebraic enums & exhaustive match")),
+                ui_leaf("p", "site-card-body", pick_text(
+                    lang,
+                    "Cada `enum` puede llevar datos tipados. El compilador exige cubrir todos los casos en `match`, admitiendo alternativas (`A | B`) y guardias `if`.",
+                    "Every `enum` variant can carry typed payloads. The compiler enforces exhaustive `match` coverage, supporting `A | B` alternatives and `if` guards.",
+                )),
+            ]),
+            code_panel("match.rt", "TOUR 2/5", code, lang, || send(Msg::CopyText(code))),
+        ])
+    } else if step == "pipe" {
+        let code = "import \"std/list\"\nimport \"std/text\"\n\nfn resumen_activos(nombres: [str]) -> str {\n    nombres\n        |> list_map(|n| str_trim(n))\n        |> list_filter(|n| n != \"\")\n        |> str_join(\", \")\n}"
+        ui_el("div", "site-example-split", [
+            ui_el("div", "site-demo-panel", [
+                ui_leaf("h3", "site-card-title", pick_text(lang, "Encadenamiento limpio con |>", "Clean data pipelines with |>")),
+                ui_leaf("p", "site-card-body", pick_text(
+                    lang,
+                    "Al estilo de Gleam, `|>` pasa el resultado anterior como primer argumento de la siguiente función sin anidar paréntesis.",
+                    "Inspired by Gleam, `|>` passes the previous value as the first argument to the next function without nested parentheses.",
+                )),
+            ]),
+            code_panel("pipeline.rt", "TOUR 3/5", code, lang, || send(Msg::CopyText(code))),
+        ])
+    } else if step == "option" {
+        let code = "fn dividir_seguro(a: int, b: int) -> Result<int, str> {\n    if b == 0 {\n        Err(\"No se puede dividir entre cero\")\n    } else {\n        Ok(a / b)\n    }\n}\n\nfn buscar(xs: [int], id: int) -> Option<int> {\n    list_find(xs, |x| x == id)\n}"
+        ui_el("div", "site-example-split", [
+            ui_el("div", "site-demo-panel", [
+                ui_leaf("h3", "site-card-title", pick_text(lang, "Cero null y cero excepciones ocultas", "Zero null & zero hidden exceptions")),
+                ui_leaf("p", "site-card-body", pick_text(
+                    lang,
+                    "No existe `null`. Lo ausente es `Option<T>` y lo falible `Result<T, E>`. En modo estricto, dejar un `Result` sin leer es error de compilación.",
+                    "There is no `null`. Optional values use `Option<T>` and fallible operations return `Result<T, E>`. Strict mode forbids ignoring a `Result`.",
+                )),
+            ]),
+            code_panel("option_result.rt", "TOUR 4/5", code, lang, || send(Msg::CopyText(code))),
+        ])
+    } else if step == "json" {
+        let code = "json struct Cliente { id: int, nombre: str, activo: bool }\n\ntest \"serializa y lee cliente\" {\n    let c = Cliente { id: 7, nombre: \"Ada\", activo: true }\n    let txt = json_stringify(cliente_to_json(c))\n    assert(str_contains(txt, \"Ada\"), \"contiene nombre\")\n}"
+        ui_el("div", "site-example-split", [
+            ui_el("div", "site-demo-panel", [
+                ui_leaf("h3", "site-card-title", pick_text(lang, "Codecs JSON y tests en el mismo archivo", "JSON codecs & co-located tests")),
+                ui_leaf("p", "site-card-body", pick_text(
+                    lang,
+                    "`json struct` genera automáticamente `*_to_json` y `*_from_json` sin reflexión en runtime. Y `test \"...\"` corre en Node/V8 con `rtplus test`.",
+                    "`json struct` generates `*_to_json` and `*_from_json` at compile time with zero runtime reflection. `test \"...\"` blocks run on Node/V8 via `rtplus test`.",
+                )),
+            ]),
+            code_panel("json_test.rt", "TOUR 5/5", code, lang, || send(Msg::CopyText(code))),
+        ])
+    } else {
+        let code = "const IVA: float = 0.16\n\nfn total_con_iva(base: float, cantidad: int) -> float {\n    let bruto = base * (cantidad as float)\n    bruto + (bruto * IVA)\n}"
+        ui_el("div", "site-example-split", [
+            ui_el("div", "site-demo-panel", [
+                ui_leaf("h3", "site-card-title", pick_text(lang, "Tipos explícitos, sin conversiones sorpresa", "Explicit types, zero implicit coercions")),
+                ui_leaf("p", "site-card-body", pick_text(
+                    lang,
+                    "Sintaxis familiar de Rust y Python (`fn`, `struct`, `and`, `or`, `not`, `for x in xs`). Los números nunca se convierten solos (`n as float`).",
+                    "Familiar syntax from Rust and Python (`fn`, `struct`, `and`, `or`, `not`, `for x in xs`). Numeric conversions are always explicit (`n as float`).",
+                )),
+            ]),
+            code_panel("funciones.rt", "TOUR 1/5", code, lang, || send(Msg::CopyText(code))),
+        ])
+    }
+}
+
+fn pillar_card(title: str, badge: str, body: str) -> VNode {
+    ui_el("article", "site-pillar-card", [
+        ui_el("div", "site-stage-bar", [
+            ui_leaf("h3", "site-card-title", title),
+            kit_badge(Tone::Good, badge),
+        ]),
+        ui_leaf("p", "site-card-body", body),
+    ])
+}
+
+fn rule_card(num: str, title: str, body: str) -> VNode {
+    ui_el("article", "site-rule-card", [
+        ui_el("div", "site-rule-head", [
+            ui_leaf("span", "site-rule-num", num),
+            ui_leaf("h3", "site-card-title", title),
+        ]),
+        ui_leaf("p", "site-card-body", body),
+    ])
+}
+
+fn feature_card(title: str, badge: str, body: str) -> VNode {
+    ui_el("article", "site-feature-card", [
+        ui_el("div", "site-stage-bar", [
+            ui_leaf("h3", "site-card-title", title),
+            kit_badge(Tone::Info, badge),
+        ]),
+        ui_leaf("p", "site-card-body", body),
+    ])
+}
+
+pub fn view_home(m: Model, send: fn(Msg)) -> VNode {
+    let lang = m.lang
+    let hero_tabs = [
+        Tab { key: "counter", label: pick_text(lang, "WASM en vivo", "Live WASM") },
+        Tab { key: "rules", label: pick_text(lang, "Inmutabilidad", "Immutability") },
+        Tab { key: "security", label: pick_text(lang, "CSP Estricta", "Strict CSP") },
+    ]
+    let tour_tabs = [
+        Tab { key: "funcs", label: pick_text(lang, "1. Tipos y fn", "1. Types & fn") },
+        Tab { key: "match", label: pick_text(lang, "2. Enum y match", "2. Enum & match") },
+        Tab { key: "pipe", label: "3. Pipeline |>" },
+        Tab { key: "option", label: "4. Option / Result" },
+        Tab { key: "json", label: "5. JSON + test" },
+    ]
+
+    let diag_sample = "src/pedidos.rt:14:9: aviso: no se ha leído el `Result` de `api_decode`\n 14 |     let _r = api_decode(resp, pedido_from_json)\n    |         ^^\nnota: usa `match` para manejar `Ok(v)` y `Err(e)`; con `strict = true` este aviso detiene la compilación."
+
+    ui_el("div", "", [
+        // 1. Hero
+        ui_el("section", "site-hero", [
+            ui_el("div", "site-hero-copy", [
+                ui_leaf("p", "site-hero-eyebrow", pick_text(
+                    lang,
+                    "RT+ ${RTPLUS_VERSION} · WebAssembly GC · Cero npm",
+                    "RT+ ${RTPLUS_VERSION} · WebAssembly GC · Zero npm",
+                )),
+                ui_el_attrs("h1", "site-hero-title", [ui_attr("id", "titulo"), ui_attr("tabindex", "-1")], [
+                    ui_leaf("span", "", pick_text(
+                        lang,
+                        "Un lenguaje tipado y amigable para construir frontends en WebAssembly.",
+                        "A friendly, statically typed language for building WebAssembly frontends.",
+                    )),
+                ]),
+                ui_leaf("p", "site-hero-lead", pick_text(
+                    lang,
+                    "Inspirado en el estilo funcional de Gleam (|>), los tipos explícitos de Rust y la legibilidad de Python. Compila directo a WebAssembly con 33 módulos estándar y CSP estricta.",
+                    "Drawing from Gleam's functional pipelines (|>), Rust's static types, and Python's readability. Compiles straight to WebAssembly with 33 standard modules and strict CSP.",
+                )),
+                ui_el("div", "site-hero-actions", [
+                    ui_link("site-cta-primary", "/docs/inicio", pick_text(lang, "Empezar en 2 minutos", "Get started in 2 min"), || send(Msg::Go("/docs/inicio"))),
+                    ui_link("site-cta-secondary", "/ejemplos", pick_text(lang, "Probar demos WASM", "Try live WASM demos"), || send(Msg::Go("/ejemplos"))),
+                    ui_link("site-cta-secondary", "/stdlib", pick_text(lang, "Explorar 33 módulos", "Browse 33 modules"), || send(Msg::Go("/stdlib"))),
+                ]),
+                ui_el("div", "site-install-box", [
+                    ui_leaf("pre", "site-install-cmd", INSTALL_SCRIPT_CMD),
+                    ui_el_attrs("button", "site-btn-copy", [ui_attr("type", "button")], [
+                        ui_leaf("span", "", pick_text(lang, "Copiar", "Copy")),
+                    ]) |> with_click_home(|| send(Msg::CopyText(INSTALL_SCRIPT_CMD))),
+                ]),
+                ui_leaf("p", "site-install-note", pick_text(
+                    lang,
+                    "Distribuido desde Cloudflare R2 · Requiere Node.js 22+ para `rtplus test` y `rtplus prerender`.",
+                    "Served from Cloudflare R2 · Requires Node.js 22+ for `rtplus test` and `rtplus prerender`.",
+                )),
+            ]),
+            ui_el("div", "site-hero-stage", [
+                ui_el("div", "site-stage-bar", [
+                    ui_leaf("strong", "", pick_text(lang, "Este sitio corre en RT+ WebAssembly", "This site runs on RT+ WebAssembly")),
+                    kit_badge(Tone::Good, "wasm-gc"),
+                ]),
+                kit_tabs(
+                    "hero-stage-tabs",
+                    pick_text(lang, "Demostración interactiva", "Interactive showcase"),
+                    hero_tabs,
+                    hero_tab_key(m.hero_tab),
+                    |k| send(Msg::SetHeroTab(hero_tab_from(k))),
+                    hero_panel_content(m, send),
+                ),
+            ]),
+        ]),
+
+        // 2. Métricas verificadas
+        ui_el("section", "site-metrics", [
+            ui_el("div", "site-metric-item", [
+                ui_leaf("span", "site-metric-val", "595 B"),
+                ui_leaf("span", "site-metric-label", pick_text(lang, "Binario .wasm mínimo", "Smallest .wasm binary")),
+            ]),
+            ui_el("div", "site-metric-item", [
+                ui_leaf("span", "site-metric-val", "11.6 KB"),
+                ui_leaf("span", "site-metric-label", pick_text(lang, "App MVU con std/app", "MVU app with std/app")),
+            ]),
+            ui_el("div", "site-metric-item", [
+                ui_leaf("span", "site-metric-val", "33"),
+                ui_leaf("span", "site-metric-label", pick_text(lang, "Módulos estándar", "Standard modules")),
+            ]),
+            ui_el("div", "site-metric-item", [
+                ui_leaf("span", "site-metric-val", "0"),
+                ui_leaf("span", "site-metric-label", pick_text(lang, "Dependencias npm", "npm dependencies")),
+            ]),
+            ui_el("div", "site-metric-item", [
+                ui_leaf("span", "site-metric-val", "strict"),
+                ui_leaf("span", "site-metric-label", pick_text(lang, "CSP y OWASP por defecto", "Default CSP & OWASP")),
+            ]),
+        ]),
+
+        // 3. Los 3 Pilares (estilo rust-lang.org)
+        ui_el("section", "site-section", [
+            ui_el("div", "site-section-head", [
+                ui_leaf("h2", "site-section-title", pick_text(lang, "¿Por qué RT+?", "Why RT+?")),
+                ui_leaf("p", "site-section-sub", pick_text(
+                    lang,
+                    "Diseñado desde cero para construir interfaces empresariales rápidas, predecibles y mantenibles a largo plazo.",
+                    "Designed from scratch to build fast, predictable, and long-lived enterprise web interfaces.",
+                )),
+            ]),
+            ui_el("div", "site-grid-3", [
+                pillar_card(
+                    pick_text(lang, "Rendimiento WebAssembly", "WebAssembly Performance"),
+                    "wasm-gc + DCE",
+                    pick_text(
+                        lang,
+                        "Sin runtime JS ni node_modules. La poda de código muerto elimina del `.wasm` y del puente `.mjs` todo lo que no usas, con soporte para Web Workers (`std/task`) y WebGPU (`std/gpu`).",
+                        "No JS framework runtime or node_modules. Dead-code elimination strips unused code from both `.wasm` and `.mjs`, with Web Workers (`std/task`) and WebGPU (`std/gpu`) built in.",
+                    ),
+                ),
+                pillar_card(
+                    pick_text(lang, "Fiabilidad por diseño", "Reliability by Design"),
+                    "0 null",
+                    pick_text(
+                        lang,
+                        "Datos inmutables, `Option<T>` y `Result<T, E>` con `match` exhaustivo, aritmética financiera `Decimal` en base 10 y `csp = \"strict\"` con cabeceras OWASP por defecto.",
+                        "Immutable data, `Option<T>` and `Result<T, E>` with exhaustive `match`, exact base-10 `Decimal` finance math, and default `csp = \"strict\"` with OWASP headers.",
+                    ),
+                ),
+                pillar_card(
+                    pick_text(lang, "Productividad todo-en-uno", "All-in-One Productivity"),
+                    "1 binario",
+                    pick_text(
+                        lang,
+                        "Un único ejecutable en Rust incluye compilador, servidor `dev`, ejecutor `test` en Node/V8, formateador `fmt`, migrador, `prerender` SSR y servidor `lsp` para VS Code, Zed y Emacs.",
+                        "A single Rust executable ships the compiler, `dev` server, Node/V8 `test` runner, `fmt`, `migrate`, SSR `prerender`, and `lsp` server for VS Code, Zed, and Emacs.",
+                    ),
+                ),
+            ]),
+        ]),
+
+        // 4. Tour rápido del lenguaje (estilo gleam.run)
+        ui_el("section", "site-section", [
+            ui_el("div", "site-section-head", [
+                ui_leaf("h2", "site-section-title", pick_text(lang, "Tour rápido del lenguaje", "Quick Language Tour")),
+                ui_leaf("p", "site-section-sub", pick_text(
+                    lang,
+                    "Recorre la sintaxis esencial de RT+ en cinco pasos concretos.",
+                    "Walk through RT+'s core syntax in five focused steps.",
+                )),
+            ]),
+            kit_tabs(
+                "tour-lenguaje",
+                pick_text(lang, "Tour de sintaxis RT+", "RT+ syntax tour"),
+                tour_tabs,
+                m.tour_step,
+                |k| send(Msg::SetTourStep(k)),
+                tour_panel_content(m, send),
+            ),
+        ]),
+
+        // 5. Las 6 reglas de RT+
+        ui_el("section", "site-section", [
+            ui_el("div", "site-section-head", [
+                ui_leaf("h2", "site-section-title", pick_text(lang, "Seis reglas que eliminan clases enteras de errores", "Six rules that eliminate entire classes of bugs")),
+                ui_leaf("p", "site-section-sub", pick_text(
+                    lang,
+                    "El compilador vigila la inmutabilidad y el flujo de datos desde el primer día.",
+                    "The compiler enforces immutability and clean data flow from day one.",
+                )),
+            ]),
+            ui_el("div", "site-grid-3", [
+                rule_card("1", pick_text(lang, "Estado único en std/app", "Single state in std/app"), pick_text(
+                    lang,
+                    "El estado vive en el modelo de la aplicación. Sin variables globales mutables dispersas.",
+                    "State lives inside the app model. No scattered mutable global variables.",
+                )),
+                rule_card("2", pick_text(lang, "Transiciones puras en update", "Pure transitions in update"), pick_text(
+                    lang,
+                    "`update(m, msg)` devuelve un nuevo registro (`Modelo { ..m, campo: valor }`) sin mutar el anterior.",
+                    "`update(m, msg)` returns a new record (`Model { ..m, field: val }`) without mutating in place.",
+                )),
+                rule_card("3", pick_text(lang, "Listas y mapas como valores", "Lists & maps as values"), pick_text(
+                    lang,
+                    "`list_add`, `list_map`, `list_filter` y `map_with` crean copias seguras sin efectos colaterales.",
+                    "`list_add`, `list_map`, `list_filter`, and `map_with` produce safe values without aliasing bugs.",
+                )),
+                rule_card("4", pick_text(lang, "Inmutabilidad por defecto", "Immutable by default"), pick_text(
+                    lang,
+                    "`let` no cambia. `let mut` se restringe a contadores y acumuladores locales dentro de una función.",
+                    "`let` never changes. `let mut` is scoped strictly to local accumulators inside a function.",
+                )),
+                rule_card("5", pick_text(lang, "Cero null: Option y Result", "Zero null: Option & Result"), pick_text(
+                    lang,
+                    "Lo opcional es `Option<T>` y lo falible `Result<T, E>`, leídos con `match` exhaustivo obligatorio.",
+                    "Missing values use `Option<T>` and failures use `Result<T, E>`, checked with exhaustive `match`.",
+                )),
+                rule_card("6", pick_text(lang, "Efectos aislados en effect", "Side effects isolated in effect"), pick_text(
+                    lang,
+                    "Red (`std/api`), almacenamiento (`std/storage`) y rutas (`std/router`) viven únicamente en `effect`.",
+                    "Network (`std/api`), storage (`std/storage`), and routing (`std/router`) live solely in `effect`.",
+                )),
+            ]),
+        ]),
+
+        // 6. Constrúyelo en RT+ + Diagnósticos del compilador (estilo rust-lang.org)
+        ui_el("section", "site-section", [
+            ui_el("div", "site-section-head", [
+                ui_leaf("h2", "site-section-title", pick_text(lang, "Constrúyelo en RT+", "Build it in RT+")),
+                ui_leaf("p", "site-section-sub", pick_text(
+                    lang,
+                    "Desde herramientas administrativas completas hasta módulos WebAssembly reutilizables con diagnósticos claros.",
+                    "From full enterprise management portals to reusable WebAssembly components backed by helpful compiler diagnostics.",
+                )),
+            ]),
+            ui_el("div", "site-grid-2", [
+                feature_card(
+                    pick_text(lang, "Apps Empresariales", "Business Applications"),
+                    "std/form + std/table",
+                    pick_text(lang, "Formularios con validación remota, tablas ordenables/virtuales, permisos `std/auth` y dinero exacto `std/decimal`.", "Forms with remote checks, sortable/virtual tables, `std/auth` RBAC, and exact `std/decimal` math."),
+                ),
+                feature_card(
+                    pick_text(lang, "Portales Modulares", "Modular Micro-Frontends"),
+                    "std/shell",
+                    pick_text(lang, "Divide aplicaciones grandes en chunks aislados por ruta con sesión compartida y bus de eventos tipado.", "Split large apps into isolated per-route chunks with shared session state and typed event buses."),
+                ),
+                feature_card(
+                    pick_text(lang, "Sitios Pre-renderizados (SSR)", "Pre-rendered SSR & SEO"),
+                    "rtplus prerender",
+                    pick_text(lang, "Emite HTML estático por ruta, metadatos SEO dinámicos, `.gz` y `_headers` OWASP listos para Cloudflare Pages.", "Emit static per-route HTML, dynamic SEO tags, `.gz`, and OWASP `_headers` ready for Cloudflare Pages."),
+                ),
+                feature_card(
+                    pick_text(lang, "Component Model & WIT", "Component Model & WIT"),
+                    "--wit --component",
+                    pick_text(lang, "Genera contratos `.wit`, binarios `.component.wasm` y definiciones TypeScript `.d.mts` con `--target wasm`.", "Emit `.wit` interfaces, `.component.wasm` binaries, and TypeScript `.d.mts` definitions via `--target wasm`."),
+                ),
+            ]),
+            ui_el("div", "site-section-head", [
+                ui_leaf("h3", "site-card-title", pick_text(lang, "Diagnósticos que te ayudan a corregir", "Compiler diagnostics that guide you")),
+            ]),
+            ui_leaf("pre", "site-diag-box", diag_sample),
+        ]),
+
+        // 7. Tamaños reales y compatibilidad
+        ui_el("section", "site-section", [
+            ui_el("div", "site-section-head", [
+                ui_leaf("h2", "site-section-title", pick_text(lang, "Tamaños reales en producción y compatibilidad", "Real production sizes & browser support")),
+                ui_leaf("p", "site-section-sub", pick_text(
+                    lang,
+                    "Cifras medidas en bytes sin comprimir con `rtplus build --js` (con `--gzip` los `.wasm` se reducen a menos de la mitad).",
+                    "Uncompressed bytes measured with `rtplus build --js` (with `--gzip`, `.wasm` shrinks below half).",
+                )),
+            ]),
+            ui_el("div", "site-grid-2", [
+                ui_el("div", "site-compare-wrap", [
+                    ui_el("table", "site-table-plain", [
+                        ui_el("thead", "", [
+                            ui_el("tr", "", [
+                                ui_leaf("th", "", pick_text(lang, "Aplicación de ejemplo", "Example application")),
+                                ui_leaf("th", "site-num-cell", ".wasm"),
+                                ui_leaf("th", "site-num-cell", ".mjs"),
+                            ]),
+                        ]),
+                        ui_el("tbody", "", [
+                            ui_el("tr", "", [
+                                ui_leaf("td", "", pick_text(lang, "Contador sin stdlib", "Counter without stdlib")),
+                                ui_leaf("td", "site-num-cell", "595 B"),
+                                ui_leaf("td", "site-num-cell", "4,692 B"),
+                            ]),
+                            ui_el("tr", "", [
+                                ui_leaf("td", "", pick_text(lang, "Contador con std/app", "Counter with std/app")),
+                                ui_leaf("td", "site-num-cell", "11,606 B"),
+                                ui_leaf("td", "site-num-cell", "12,297 B"),
+                            ]),
+                            ui_el("tr", "", [
+                                ui_leaf("td", "", pick_text(lang, "Lista de tareas MVU", "MVU Task list")),
+                                ui_leaf("td", "site-num-cell", "14,764 B"),
+                                ui_leaf("td", "site-num-cell", "12,314 B"),
+                            ]),
+                            ui_el("tr", "", [
+                                ui_leaf("td", "", pick_text(lang, "Gastos (form + table)", "Expenses (form + table)")),
+                                ui_leaf("td", "site-num-cell", "68,589 B"),
+                                ui_leaf("td", "site-num-cell", "18,934 B"),
+                            ]),
+                            ui_el("tr", "", [
+                                ui_leaf("td", "", pick_text(lang, "Portal Envíos completo", "Full Shipments portal")),
+                                ui_leaf("td", "site-num-cell", "192,449 B"),
+                                ui_leaf("td", "site-num-cell", "25,954 B"),
+                            ]),
+                        ]),
+                    ]),
+                ]),
+                ui_el("div", "site-compare-wrap", [
+                    ui_el("table", "site-table-plain", [
+                        ui_el("thead", "", [
+                            ui_el("tr", "", [
+                                ui_leaf("th", "", pick_text(lang, "Modo de compilación", "Compilation mode")),
+                                ui_leaf("th", "site-num-cell", "Chrome / Edge"),
+                                ui_leaf("th", "site-num-cell", "Firefox"),
+                                ui_leaf("th", "site-num-cell", "Safari"),
+                            ]),
+                        ]),
+                        ui_el("tbody", "", [
+                            ui_el("tr", "", [
+                                ui_leaf("td", "", pick_text(lang, "Predeterminado (wasm-gc)", "Default (wasm-gc)")),
+                                ui_leaf("td", "site-num-cell", "119+"),
+                                ui_leaf("td", "site-num-cell", "121+"),
+                                ui_leaf("td", "site-num-cell", "18.2+"),
+                            ]),
+                            ui_el("tr", "", [
+                                ui_leaf("td", "", "--no-wasm-gc"),
+                                ui_leaf("td", "site-num-cell", "112+"),
+                                ui_leaf("td", "site-num-cell", "121+"),
+                                ui_leaf("td", "site-num-cell", "18.2+"),
+                            ]),
+                            ui_el("tr", "", [
+                                ui_leaf("td", "", "--no-wasm-gc --no-tail-calls"),
+                                ui_leaf("td", "site-num-cell", "89+"),
+                                ui_leaf("td", "site-num-cell", "89+"),
+                                ui_leaf("td", "site-num-cell", "15.1+"),
+                            ]),
+                        ]),
+                    ]),
+                ]),
+            ]),
+        ]),
+
+        // 8. Comunidad, licencia y colaboradores
+        ui_el("section", "site-section", [
+            ui_el("div", "site-contrib-box", [
+                ui_el("div", "site-hero-copy", [
+                    ui_leaf("h2", "site-section-title", pick_text(
+                        lang,
+                        "¿Quieres ayudar a hacer crecer RT+?",
+                        "Want to help grow RT+?",
+                    )),
+                    ui_leaf("p", "site-section-sub", pick_text(
+                        lang,
+                        "Construido por RFJ Software bajo licencia dual Apache-2.0 / MIT (Rufus & Tito Improved). Buscamos desarrolladores para el compilador en Rust, biblioteca estándar y herramientas LSP: escríbenos a ${CONTACT_EMAIL}.",
+                        "Built by RFJ Software under dual Apache-2.0 / MIT license (Rufus & Tito Improved). We welcome contributors to the Rust compiler, standard library, and LSP tooling: reach us at ${CONTACT_EMAIL}.",
+                    )),
+                ]),
+                ui_el("div", "site-btn-row", [
+                    ui_el_attrs("a", "site-cta-primary", [ui_attr("href", "mailto:${CONTACT_EMAIL}?subject=Contribuir%20a%20RT%2B")], [
+                        ui_leaf("span", "", pick_text(lang, "Escribir a ${CONTACT_EMAIL}", "Email ${CONTACT_EMAIL}")),
+                    ]),
+                    ui_link("site-cta-secondary", "/comunidad", pick_text(lang, "Sponsors y roadmap", "Sponsors & roadmap"), || send(Msg::Go("/comunidad"))),
+                    kit_button(Kind::Plain, pick_text(lang, "Copiar correo", "Copy email"), || send(Msg::CopyText(CONTACT_EMAIL))),
+                ]),
+            ]),
+        ]),
+    ])
+}
+
+fn with_click_home(node: VNode, cb: fn()) -> VNode {
+    VNode { ..node, on_click: Some(cb) }
+}

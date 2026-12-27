@@ -1,0 +1,12 @@
+# Artefactos generados por rtplus build / prerender
+dist/
+logs/
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://rtplus.dev/</loc></url>
+  <url><loc>https://rtplus.dev/docs</loc></url>
+  <url><loc>https://rtplus.dev/docs/inicio</loc></url>
+  <url><loc>https://rtplus.dev/docs/lenguaje</loc></url>
+  <url><loc>https://rtplus.dev/docs/arquitectura</loc></url>
+  <url><loc>https://rtplus.dev/docs/interfaces</loc></url>
+  <url><loc>https://rtplus.dev/docs/gestion</loc></url>
+  <url><loc>https://rtplus.dev/docs/pruebas</loc></url>
+  <url><loc>https://rtplus.dev/docs/js-interop</loc></url>
+  <url><loc>https://rtplus.dev/docs/seguridad</loc></url>
+  <url><loc>https://rtplus.dev/docs/despliegue</loc></url>
+  <url><loc>https://rtplus.dev/docs/migracion</loc></url>
+  <url><loc>https://rtplus.dev/stdlib</loc></url>
+  <url><loc>https://rtplus.dev/ejemplos</loc></url>
+  <url><loc>https://rtplus.dev/cli</loc></url>
+  <url><loc>https://rtplus.dev/comunidad</loc></url>
+</urlset>

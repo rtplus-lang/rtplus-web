@@ -1,0 +1,108 @@
+module page_cli
+
+import "std/kit"
+import "std/list"
+import "std/ui"
+import "@/data/cli.rt"
+import "@/i18n_data.rt"
+import "@/model.rt"
+import "@/components/ui_shared.rt"
+
+fn find_cmd(cmds: [CliCmd], name: str) -> CliCmd {
+    match list_find(cmds, |c| c.name == name) {
+        Some(c) => c,
+        None => cmds[0],
+    }
+}
+
+pub fn view_cli(m: Model, send: fn(Msg)) -> VNode {
+    let lang = m.lang
+    let all = cli_commands()
+    let shown = if m.cli_cat == "all" {
+        all
+    } else {
+        list_filter(all, |c| c.cat == m.cli_cat)
+    }
+    let selected = find_cmd(all, m.cli_selected)
+
+    let cat_pill = |key: str, label: str| {
+        let cls = if m.cli_cat == key { "site-pill site-pill-active" } else { "site-pill" }
+        VNode {
+            ..ui_el_attrs("button", cls, [ui_attr("type", "button")], [ui_leaf("span", "", label)]),
+            on_click: Some(|| send(Msg::CliCat(key))),
+        }
+    }
+
+    let cmd_cards = list_map(shown, |c| {
+        let cls = if c.name == selected.name { "site-cli-cmd site-cli-cmd-active" } else { "site-cli-cmd" }
+        VNode {
+            ..ui_el_attrs("button", cls, [ui_attr("type", "button")], [
+                ui_leaf("span", "site-cli-name", "rtplus " + c.name),
+                ui_leaf("span", "site-card-body", pick_text(lang, c.desc_es, c.desc_en)),
+            ]),
+            on_click: Some(|| send(Msg::CliPick(c.name))),
+        }
+    })
+
+    let rt_toml_ref = "[package]\nname = \"mi-app\"\nversion = \"0.1.0\"\n\n[build]\nentry = \"src/main.rt\"\nout_dir = \"dist\"\njs = true\ngzip = true\nrelease = true\n\n[check]\nstrict = true\n\n[css]\ntheme = \"dark\"\n\n[security]\ncsp = \"strict\""
+
+    ui_el("div", "", [
+        ui_el("header", "site-page-head", [
+            ui_el_attrs("h1", "", [ui_attr("id", "titulo"), ui_attr("tabindex", "-1")], [
+                ui_leaf("span", "", pick_text(lang, "CLI de rtplus 0.1.0 y rt.toml", "rtplus 0.1.0 CLI & rt.toml")),
+            ]),
+            ui_leaf("p", "site-page-lead", pick_text(
+                lang,
+                "17 comandos integrados en un solo ejecutable nativo sin dependencias externas.",
+                "17 built-in commands in a single zero-dependency native executable.",
+            )),
+        ]),
+        ui_el("div", "site-pill-row", [
+            cat_pill("all", pick_text(lang, "Todos (17)", "All (17)")),
+            cat_pill("dev", pick_text(lang, "Desarrollo", "Development")),
+            cat_pill("quality", pick_text(lang, "Calidad", "Quality")),
+            cat_pill("build", pick_text(lang, "Compilación", "Build & SSR")),
+            cat_pill("inspect", pick_text(lang, "Inspección", "Inspection")),
+        ]),
+        ui_el("div", "site-stdlib-layout", [
+            ui_el("div", "site-cli-grid", cmd_cards),
+            ui_el("aside", "site-stdlib-detail", [
+                ui_el("div", "site-stage-bar", [
+                    ui_leaf("h2", "site-card-title", "rtplus " + selected.name),
+                    kit_badge(Tone::Info, selected.cat),
+                ]),
+                ui_leaf("p", "site-card-body", pick_text(lang, selected.desc_es, selected.desc_en)),
+                code_panel("uso / usage", "CLI", selected.usage, lang, || send(Msg::CopyText(selected.usage))),
+                code_panel("ejemplo / example", "BASH", selected.example, lang, || send(Msg::CopyText(selected.example))),
+            ]),
+        ]),
+        ui_el("section", "site-section", [
+            ui_el("div", "site-section-head", [
+                ui_leaf("h2", "site-section-title", pick_text(lang, "Configuración estándar en rt.toml", "Standard rt.toml configuration")),
+                ui_leaf("p", "site-section-sub", pick_text(
+                    lang,
+                    "Archivo declarativo usado por `check`, `dev`, `test`, `build`, `stats` y `prerender`.",
+                    "Declarative project manifest read by `check`, `dev`, `test`, `build`, `stats`, and `prerender`.",
+                )),
+            ]),
+            code_panel("rt.toml", "TOML", rt_toml_ref, lang, || send(Msg::CopyText(rt_toml_ref))),
+        ]),
+    ])
+}
+
+pub fn view_not_found(m: Model, bad_path: str, send: fn(Msg)) -> VNode {
+    let lang = m.lang
+    ui_el("section", "site-page-head", [
+        ui_el_attrs("h1", "", [ui_attr("id", "titulo"), ui_attr("tabindex", "-1")], [
+            ui_leaf("span", "", pick_text(lang, "404 — Ruta no encontrada", "404 — Route not found")),
+        ]),
+        kit_empty(
+            pick_text(lang, "No existe «${bad_path}» en rtplus.dev", "«${bad_path}» does not exist on rtplus.dev"),
+            pick_text(lang, "Puedes volver al inicio o abrir la documentación técnica.", "You can return home or open the technical documentation."),
+            [
+                kit_button(Kind::Primary, pick_text(lang, "Ir al inicio", "Go home"), || send(Msg::Go("/"))),
+                kit_button(Kind::Plain, pick_text(lang, "Abrir Docs", "Open Docs"), || send(Msg::Go("/docs/inicio"))),
+            ],
+        ),
+    ])
+}
