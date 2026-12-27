@@ -4,7 +4,8 @@ let noticeUnsub = null;
 
 async function getShell(initialSession, onNotice) {
   if (!shellPromise) {
-    shellPromise = import("/dist/chunks/rt-shell.mjs").then((mod) => {
+    const shellUrl = new URL("../chunks/rt-shell.mjs", import.meta.url).href;
+    shellPromise = import(shellUrl).then((mod) => {
       shellInstance = mod.createShell({ session: initialSession || "es|dark" });
       return shellInstance;
     });
