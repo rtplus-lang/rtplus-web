@@ -21,7 +21,7 @@ pub fn view_examples(m: Model, send: fn(Msg)) -> VNode {
                 "Cargando módulo WebAssembly `/ejemplos` bajo demanda (`std/shell`)...",
                 "Lazy-loading `/ejemplos` WebAssembly module (`std/shell`)...",
             )),
-            kit_badge(Tone::Info, "11 demos · chunks/examples.wasm"),
+            kit_badge(Tone::Info, "12 demos · chunks/examples.wasm"),
         ])
     } else {
         ui_leaf("span", "", "")
@@ -34,8 +34,8 @@ pub fn view_examples(m: Model, send: fn(Msg)) -> VNode {
             ]),
             rich_leaf("p", "site-page-lead", pick_text(
                 lang,
-                "11 aplicaciones reales ejecutándose en un micro-frontend `std/shell` cargado bajo demanda (`examples.wasm`), junto a su código fuente RT+.",
-                "11 real applications running in a lazy-loaded `std/shell` micro-frontend (`examples.wasm`) alongside their RT+ source code.",
+                "12 aplicaciones reales ejecutándose en un micro-frontend `std/shell` cargado bajo demanda (`examples.wasm`), junto a su código fuente RT+.",
+                "12 real applications running in a lazy-loaded `std/shell` micro-frontend (`examples.wasm`) alongside their RT+ source code.",
             )),
         ]),
         status_node,

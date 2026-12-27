@@ -28,6 +28,7 @@ import "std/test"
 import "std/text"
 import "std/time"
 import "std/ui"
+import "std/webgl"
 import "../components/ui_shared.rt"
 import "../i18n_data.rt"
 import "../model.rt"
@@ -44,6 +45,7 @@ enum ExTab {
     TimeRefDemo,
     GpuTaskDemo,
     ShellPartDemo,
+    WebglDemo,
 }
 
 struct ExTask {
@@ -116,6 +118,8 @@ struct ExModel {
     gpu_result: str,
     shell_session: str,
     shell_event_msg: str,
+    webgl_animating: bool,
+    webgl_angle: float,
 }
 
 enum ExMsg {
@@ -164,6 +168,8 @@ enum ExMsg {
     TaskProgress(int),
     TaskDone(Result<str, TaskError>),
     ShellEmitNotice,
+    WebglToggle,
+    WebglFrame,
 }
 
 fn tab_key(t: ExTab) -> str {
@@ -179,6 +185,7 @@ fn tab_key(t: ExTab) -> str {
         ExTab::TimeRefDemo => "timeref",
         ExTab::GpuTaskDemo => "gputask",
         ExTab::ShellPartDemo => "shellpart",
+        ExTab::WebglDemo => "webgl",
     }
 }
 
@@ -203,6 +210,8 @@ fn tab_from(k: str) -> ExTab {
         ExTab::GpuTaskDemo
     } else if k == "shellpart" {
         ExTab::ShellPartDemo
+    } else if k == "webgl" {
+        ExTab::WebglDemo
     } else {
         ExTab::Tasks
     }
@@ -541,6 +550,8 @@ fn update(m: ExModel, msg: ExMsg) -> ExModel {
             ..m,
             shell_event_msg: pick_text(m.lang, "Evento emitido al shell principal", "Event emitted to parent shell"),
         },
+        ExMsg::WebglToggle => ExModel { ..m, webgl_animating: not m.webgl_animating },
+        ExMsg::WebglFrame => ExModel { ..m, webgl_angle: m.webgl_angle + 0.03 },
     }
 }
 
@@ -1040,6 +1051,37 @@ fn view_shell_part(m: ExModel, send: fn(ExMsg)) -> VNode {
     ])
 }
 
+fn view_webgl(m: ExModel, send: fn(ExMsg)) -> VNode {
+    let lang = m.lang
+    let code = "import \"std/time\"\nimport \"std/webgl\"\n\nlet gl = webgl_get(\"#gl-canvas\", vert_glsl, frag_glsl)\nwebgl_viewport(gl, 560, 280)\nwebgl_clear(gl, 0.024, 0.039, 0.078, 1.0)\nwebgl_attr_f32(gl, \"a_pos\", cube_verts, 3)\nwebgl_attr_f32(gl, \"a_col\", cube_colors, 3)\nwebgl_uniform_mat4(gl, \"u_mvp\", mvp)\nwebgl_uniform_f(gl, \"u_time\", m.angle)\nwebgl_draw_triangles(gl, 36)\nraf_request(|| send(Msg::Frame))"
+    ui_el("div", "site-example-split", [
+        ui_el("div", "site-demo-panel", [
+            ui_el("div", "site-stage-bar", [
+                ui_leaf("h2", "site-card-title", pick_text(lang, "12. Cubo 3D con Shaders GLSL (std/webgl)", "12. 3D Cube with GLSL Shaders (std/webgl)")),
+                kit_badge(if m.webgl_animating { Tone::Good } else { Tone::Info }, if m.webgl_animating { "60 FPS" } else { pick_text(lang, "Pausado", "Paused") }),
+            ]),
+            rich_leaf("p", "site-card-body", pick_text(
+                lang,
+                "Renderizado 3D nativo con `std/webgl` (WebGL2 + GLSL `vertex`/`fragment`), matrices 4×4 calculadas en RT+ y bucle `raf_request`.",
+                "Native 3D rendering via `std/webgl` (WebGL2 + GLSL `vertex`/`fragment`), 4×4 matrices computed in pure RT+, and `raf_request` loop.",
+            )),
+            ui_el("div", "site-demo-row", [
+                kit_button(Kind::Primary, if m.webgl_animating { pick_text(lang, "Pausar", "Pause") } else { pick_text(lang, "Animar 3D", "Animate 3D") }, || send(ExMsg::WebglToggle)),
+                kit_badge(Tone::Info, "θ = ${math_round(m.webgl_angle * 100.0) / 100.0} rad"),
+            ]),
+            ui_el("div", "site-canvas-box", [
+                kit_html_leaf("canvas", "site-canvas-el", [
+                    kit_attr("id", "gl-canvas"),
+                    kit_attr("width", "560"),
+                    kit_attr("height", "280"),
+                    kit_aria("label", pick_text(lang, "Cubo 3D animado con GLSL", "Animated 3D GLSL cube")),
+                ], ""),
+            ]),
+        ]),
+        code_panel("cubo_glsl.rt", "WEBGL", code, lang, || send(ExMsg::CopyText(code))),
+    ])
+}
+
 fn view(m: ExModel, send: fn(ExMsg)) -> VNode {
     let lang = m.lang
     let tabs = [
@@ -1054,6 +1096,7 @@ fn view(m: ExModel, send: fn(ExMsg)) -> VNode {
         Tab { key: "timeref", label: pick_text(lang, "9. Time + Ref", "9. Time + Ref") },
         Tab { key: "gputask", label: "10. GPU + Task" },
         Tab { key: "shellpart", label: "11. Shell + Part" },
+        Tab { key: "webgl", label: "12. WebGL 3D" },
     ]
     let panel = match m.tab {
         ExTab::Tasks => view_tasks(m, send),
@@ -1067,6 +1110,7 @@ fn view(m: ExModel, send: fn(ExMsg)) -> VNode {
         ExTab::TimeRefDemo => view_time_ref(m, send),
         ExTab::GpuTaskDemo => view_gpu_task(m, send),
         ExTab::ShellPartDemo => view_shell_part(m, send),
+        ExTab::WebglDemo => view_webgl(m, send),
     }
     ui_el("div", "", [
         kit_notice(Tone::Info, m.notice),
@@ -1117,6 +1161,75 @@ fn draw_bench_canvas(m: ExModel) {
     }
 }
 
+fn mat4_mul(a: [float], b: [float]) -> [float] {
+    let mut out: [float] = []
+    for c in 0..4 {
+        for r in 0..4 {
+            let v = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]
+            push(out, v)
+        }
+    }
+    out
+}
+
+fn draw_webgl_cube(gl_ref: Ref<int>, angle: float) {
+    let mut gl = ref_get(gl_ref)
+    if gl == 0 {
+        let vert = "attribute vec3 a_pos;\nattribute vec3 a_col;\nuniform mat4 u_mvp;\nvarying vec3 v_col;\nvoid main() {\n  v_col = a_col;\n  gl_Position = u_mvp * vec4(a_pos, 1.0);\n}"
+        let frag = "precision mediump float;\nvarying vec3 v_col;\nuniform float u_time;\nvoid main() {\n  float pulse = 0.88 + 0.12 * sin(u_time * 3.0);\n  gl_FragColor = vec4(v_col * pulse, 1.0);\n}"
+        gl = webgl_get("#gl-canvas", vert, frag)
+        if gl == 0 {
+            return
+        }
+        ref_set(gl_ref, gl)
+    }
+
+    let verts = [
+        -1.0, -1.0,  1.0,   1.0, -1.0,  1.0,   1.0,  1.0,  1.0,  -1.0, -1.0,  1.0,   1.0,  1.0,  1.0,  -1.0,  1.0,  1.0,
+         1.0, -1.0, -1.0,  -1.0, -1.0, -1.0,  -1.0,  1.0, -1.0,   1.0, -1.0, -1.0,  -1.0,  1.0, -1.0,   1.0,  1.0, -1.0,
+        -1.0,  1.0,  1.0,   1.0,  1.0,  1.0,   1.0,  1.0, -1.0,  -1.0,  1.0,  1.0,   1.0,  1.0, -1.0,  -1.0,  1.0, -1.0,
+        -1.0, -1.0, -1.0,   1.0, -1.0, -1.0,   1.0, -1.0,  1.0,  -1.0, -1.0, -1.0,   1.0, -1.0,  1.0,  -1.0, -1.0,  1.0,
+         1.0, -1.0,  1.0,   1.0, -1.0, -1.0,   1.0,  1.0, -1.0,   1.0, -1.0,  1.0,   1.0,  1.0, -1.0,   1.0,  1.0,  1.0,
+        -1.0, -1.0, -1.0,  -1.0, -1.0,  1.0,  -1.0,  1.0,  1.0,  -1.0, -1.0, -1.0,  -1.0,  1.0,  1.0,  -1.0,  1.0, -1.0
+    ]
+    let cols = [
+        0.35, 0.64, 1.00,  0.35, 0.64, 1.00,  0.35, 0.64, 1.00,  0.35, 0.64, 1.00,  0.35, 0.64, 1.00,  0.35, 0.64, 1.00,
+        0.00, 0.41, 0.99,  0.00, 0.41, 0.99,  0.00, 0.41, 0.99,  0.00, 0.41, 0.99,  0.00, 0.41, 0.99,  0.00, 0.41, 0.99,
+        0.29, 0.87, 0.50,  0.29, 0.87, 0.50,  0.29, 0.87, 0.50,  0.29, 0.87, 0.50,  0.29, 0.87, 0.50,  0.29, 0.87, 0.50,
+        0.98, 0.75, 0.14,  0.98, 0.75, 0.14,  0.98, 0.75, 0.14,  0.98, 0.75, 0.14,  0.98, 0.75, 0.14,  0.98, 0.75, 0.14,
+        0.58, 0.77, 0.99,  0.58, 0.77, 0.99,  0.58, 0.77, 0.99,  0.58, 0.77, 0.99,  0.58, 0.77, 0.99,  0.58, 0.77, 0.99,
+        0.06, 0.49, 0.95,  0.06, 0.49, 0.95,  0.06, 0.49, 0.95,  0.06, 0.49, 0.95,  0.06, 0.49, 0.95,  0.06, 0.49, 0.95
+    ]
+
+    let f = 1.0 / math_tan(0.55)
+    let aspect = 2.0
+    let near = 0.1
+    let far = 50.0
+    let nf = 1.0 / (near - far)
+    let proj = [
+        f / aspect, 0.0, 0.0, 0.0,
+        0.0, f, 0.0, 0.0,
+        0.0, 0.0, (far + near) * nf, -1.0,
+        0.0, 0.0, 2.0 * far * near * nf, 0.0
+    ]
+    let cy = math_cos(angle)
+    let sy = math_sin(angle)
+    let cx = math_cos(angle * 0.6)
+    let sx = math_sin(angle * 0.6)
+    let ry = [cy, 0.0, -sy, 0.0,  0.0, 1.0, 0.0, 0.0,  sy, 0.0, cy, 0.0,  0.0, 0.0, 0.0, 1.0]
+    let rx = [1.0, 0.0, 0.0, 0.0,  0.0, cx, sx, 0.0,  0.0, -sx, cx, 0.0,  0.0, 0.0, 0.0, 1.0]
+    let tr = [1.0, 0.0, 0.0, 0.0,  0.0, 1.0, 0.0, 0.0,  0.0, 0.0, 1.0, 0.0,  0.0, 0.0, -4.5, 1.0]
+    let mvp = mat4_mul(proj, mat4_mul(tr, mat4_mul(ry, rx)))
+
+    webgl_viewport(gl, 560, 280)
+    webgl_clear(gl, 0.024, 0.039, 0.078, 1.0)
+    webgl_attr_f32(gl, "a_pos", verts, 3)
+    webgl_attr_f32(gl, "a_col", cols, 3)
+    webgl_uniform_mat4(gl, "u_mvp", mvp)
+    webgl_uniform_f(gl, "u_time", angle)
+    webgl_draw_triangles(gl, 36)
+}
+
 fn export_bench_csv() {
     let mut rows: [[str]] = [["Proyecto", "WASM_Bytes", "MJS_Bytes", "Target"]]
     for r in bench_rows() {
@@ -1154,6 +1267,8 @@ fn make_initial(lang: Lang, sess: str) -> ExModel {
         gpu_result: "",
         shell_session: sess,
         shell_event_msg: "",
+        webgl_animating: false,
+        webgl_angle: 0.45,
     }
 }
 
@@ -1162,6 +1277,7 @@ fn start_examples(container: str) {
     let eff_sess = if sess == "" { "es|dark" } else { sess }
     let lang = parse_lang_from_session(eff_sess)
     let timer_ref = ref_new(0)
+    let gl_ref = ref_new(0)
     let initial = make_initial(lang, eff_sess)
 
     let eff = |m: ExModel, msg: ExMsg, send: fn(ExMsg)| {
@@ -1207,6 +1323,22 @@ fn start_examples(container: str) {
             },
             ExMsg::ShellEmitNotice => {
                 shell_emit_event("notice:show", pick_text(m.lang, "Evento recibido desde el micro-frontend /ejemplos", "Event received from /ejemplos micro-frontend"))
+            },
+            ExMsg::SetTab(ExTab::WebglDemo) => {
+                ref_set(gl_ref, 0)
+                draw_webgl_cube(gl_ref, m.webgl_angle)
+            },
+            ExMsg::WebglToggle => {
+                draw_webgl_cube(gl_ref, m.webgl_angle)
+                if m.webgl_animating {
+                    raf_request(|| send(ExMsg::WebglFrame))
+                }
+            },
+            ExMsg::WebglFrame => {
+                draw_webgl_cube(gl_ref, m.webgl_angle)
+                if m.webgl_animating and m.tab == ExTab::WebglDemo {
+                    raf_request(|| send(ExMsg::WebglFrame))
+                }
             },
             _ => {},
         }

@@ -74,8 +74,8 @@ pub fn page_meta_desc(page: Page, lang: Lang) -> str {
         ),
         Page::Examples => pick_text(
             lang,
-            "Prueba en vivo 11 aplicaciones reales compiladas de RT+ a WebAssembly en tu navegador.",
-            "Try 11 real applications compiled from RT+ to WebAssembly live in your browser.",
+            "Prueba en vivo 12 aplicaciones reales compiladas de RT+ a WebAssembly en tu navegador.",
+            "Try 12 real applications compiled from RT+ to WebAssembly live in your browser.",
         ),
         Page::Cli => pick_text(
             lang,
