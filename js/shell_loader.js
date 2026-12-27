@@ -26,18 +26,21 @@ export function mount_examples(session, on_notice, on_ready) {
     on_ready(false);
     return;
   }
-  getShell(session, on_notice)
-    .then(async (shell) => {
+  Promise.all([getShell(session, on_notice), import("./clipboard.js")])
+    .then(async ([shell, clipboardMod]) => {
       shell.setSession(session || "es|dark");
       const target = document.querySelector("#examples-mount");
       if (!target) {
         on_ready(false);
         return;
       }
-      await shell.mount("examples", "#examples-mount");
+      await shell.mount("examples", "#examples-mount", { js: { clipboard: clipboardMod } });
       on_ready(true);
     })
-    .catch(() => {
+    .catch((err) => {
+      if (typeof console !== "undefined" && console.error) {
+        console.error("rtplus shell_loader error:", err);
+      }
       on_ready(false);
     });
 }
