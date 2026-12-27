@@ -45,7 +45,7 @@ fn hero_panel_content(m: Model, send: fn(Msg)) -> VNode {
             ui_el("div", "", [
                 code_panel("inmutable.rt", "PURE", code, lang, || send(Msg::CopyText(code))),
                 ui_el("div", "site-stage-live", [
-                    ui_leaf("span", "site-card-body", pick_text(
+                    rich_leaf("span", "site-card-body", pick_text(
                         lang,
                         "Sin `null`, sin mutación compartida y con `match` exhaustivo verificado al compilar.",
                         "Zero `null`, zero shared mutation, and exhaustive `match` verified at compile time.",
@@ -58,7 +58,7 @@ fn hero_panel_content(m: Model, send: fn(Msg)) -> VNode {
             ui_el("div", "", [
                 code_panel("rt.toml", "OWASP", code, lang, || send(Msg::CopyText(code))),
                 ui_el("div", "site-stage-live", [
-                    ui_leaf("span", "site-card-body", pick_text(
+                    rich_leaf("span", "site-card-body", pick_text(
                         lang,
                         "CSP estricta, validación de clases CSS y sin `innerHTML` implícito por defecto.",
                         "Strict CSP, CSS class validation, and no implicit `innerHTML` by default.",
@@ -77,7 +77,7 @@ fn tour_panel_content(m: Model, send: fn(Msg)) -> VNode {
         ui_el("div", "site-example-split", [
             ui_el("div", "site-demo-panel", [
                 ui_leaf("h3", "site-card-title", pick_text(lang, "Enums con datos y match exhaustivo", "Algebraic enums & exhaustive match")),
-                ui_leaf("p", "site-card-body", pick_text(
+                rich_leaf("p", "site-card-body", pick_text(
                     lang,
                     "Cada `enum` puede llevar datos tipados. El compilador exige cubrir todos los casos en `match`, admitiendo alternativas (`A | B`) y guardias `if`.",
                     "Every `enum` variant can carry typed payloads. The compiler enforces exhaustive `match` coverage, supporting `A | B` alternatives and `if` guards.",
@@ -90,7 +90,7 @@ fn tour_panel_content(m: Model, send: fn(Msg)) -> VNode {
         ui_el("div", "site-example-split", [
             ui_el("div", "site-demo-panel", [
                 ui_leaf("h3", "site-card-title", pick_text(lang, "Encadenamiento limpio con |>", "Clean data pipelines with |>")),
-                ui_leaf("p", "site-card-body", pick_text(
+                rich_leaf("p", "site-card-body", pick_text(
                     lang,
                     "Al estilo de Gleam, `|>` pasa el resultado anterior como primer argumento de la siguiente función sin anidar paréntesis.",
                     "Inspired by Gleam, `|>` passes the previous value as the first argument to the next function without nested parentheses.",
@@ -103,7 +103,7 @@ fn tour_panel_content(m: Model, send: fn(Msg)) -> VNode {
         ui_el("div", "site-example-split", [
             ui_el("div", "site-demo-panel", [
                 ui_leaf("h3", "site-card-title", pick_text(lang, "Cero null y cero excepciones ocultas", "Zero null & zero hidden exceptions")),
-                ui_leaf("p", "site-card-body", pick_text(
+                rich_leaf("p", "site-card-body", pick_text(
                     lang,
                     "No existe `null`. Lo ausente es `Option<T>` y lo falible `Result<T, E>`. En modo estricto, dejar un `Result` sin leer es error de compilación.",
                     "There is no `null`. Optional values use `Option<T>` and fallible operations return `Result<T, E>`. Strict mode forbids ignoring a `Result`.",
@@ -116,7 +116,7 @@ fn tour_panel_content(m: Model, send: fn(Msg)) -> VNode {
         ui_el("div", "site-example-split", [
             ui_el("div", "site-demo-panel", [
                 ui_leaf("h3", "site-card-title", pick_text(lang, "Codecs JSON y tests en el mismo archivo", "JSON codecs & co-located tests")),
-                ui_leaf("p", "site-card-body", pick_text(
+                rich_leaf("p", "site-card-body", pick_text(
                     lang,
                     "`json struct` genera automáticamente `*_to_json` y `*_from_json` sin reflexión en runtime. Y `test \"...\"` corre en Node/V8 con `rtplus test`.",
                     "`json struct` generates `*_to_json` and `*_from_json` at compile time with zero runtime reflection. `test \"...\"` blocks run on Node/V8 via `rtplus test`.",
@@ -129,7 +129,7 @@ fn tour_panel_content(m: Model, send: fn(Msg)) -> VNode {
         ui_el("div", "site-example-split", [
             ui_el("div", "site-demo-panel", [
                 ui_leaf("h3", "site-card-title", pick_text(lang, "Tipos explícitos, sin conversiones sorpresa", "Explicit types, zero implicit coercions")),
-                ui_leaf("p", "site-card-body", pick_text(
+                rich_leaf("p", "site-card-body", pick_text(
                     lang,
                     "Sintaxis familiar de Rust y Python (`fn`, `struct`, `and`, `or`, `not`, `for x in xs`). Los números nunca se convierten solos (`n as float`).",
                     "Familiar syntax from Rust and Python (`fn`, `struct`, `and`, `or`, `not`, `for x in xs`). Numeric conversions are always explicit (`n as float`).",
@@ -146,7 +146,7 @@ fn pillar_card(title: str, badge: str, body: str) -> VNode {
             ui_leaf("h3", "site-card-title", title),
             kit_badge(Tone::Good, badge),
         ]),
-        ui_leaf("p", "site-card-body", body),
+        rich_leaf("p", "site-card-body", body),
     ])
 }
 
@@ -156,7 +156,7 @@ fn rule_card(num: str, title: str, body: str) -> VNode {
             ui_leaf("span", "site-rule-num", num),
             ui_leaf("h3", "site-card-title", title),
         ]),
-        ui_leaf("p", "site-card-body", body),
+        rich_leaf("p", "site-card-body", body),
     ])
 }
 
@@ -166,7 +166,40 @@ fn feature_card(title: str, badge: str, body: str) -> VNode {
             ui_leaf("h3", "site-card-title", title),
             kit_badge(Tone::Info, badge),
         ]),
-        ui_leaf("p", "site-card-body", body),
+        rich_leaf("p", "site-card-body", body),
+    ])
+}
+
+fn ide_card(
+    title: str,
+    badge: str,
+    body: str,
+    cmd: str,
+    action_label: str,
+    action_href: str,
+    is_download: bool,
+    download_name: str,
+    lang: Lang,
+    send: fn(Msg),
+) -> VNode {
+    let link_attrs = if is_download {
+        [ui_attr("href", action_href), ui_attr("download", download_name)]
+    } else {
+        [ui_attr("href", action_href), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")]
+    }
+    ui_el("article", "site-feature-card site-ide-card", [
+        ui_el("div", "site-stage-bar", [
+            ui_leaf("h3", "site-card-title", title),
+            kit_badge(Tone::Good, badge),
+        ]),
+        rich_leaf("p", "site-card-body", body),
+        ui_leaf("pre", "site-ide-cmd", cmd),
+        ui_el("div", "site-ide-actions", [
+            ui_el_attrs("a", "site-cta-secondary", link_attrs, [
+                ui_leaf("span", "", action_label),
+            ]),
+            kit_button(Kind::Plain, pick_text(lang, "Copiar comando", "Copy command"), || send(Msg::CopyText(cmd))),
+        ]),
     ])
 }
 
@@ -185,65 +218,87 @@ pub fn view_home(m: Model, send: fn(Msg)) -> VNode {
         Tab { key: "json", label: "5. JSON + test" },
     ]
 
-    let diag_sample = "src/pedidos.rt:14:9: aviso: no se ha leído el `Result` de `api_decode`\n 14 |     let _r = api_decode(resp, pedido_from_json)\n    |         ^^\nnota: usa `match` para manejar `Ok(v)` y `Err(e)`; con `strict = true` este aviso detiene la compilación."
+    let diag_sample = pick_text(
+        lang,
+        "src/pedidos.rt:14:9: aviso: no se ha leído el `Result` de `api_decode`\n 14 |     let _r = api_decode(resp, pedido_from_json)\n    |         ^^\nnota: usa `match` para manejar `Ok(v)` y `Err(e)`; con `strict = true` este aviso detiene la compilación.",
+        "src/orders.rt:14:9: warning: unused `Result` from `api_decode`\n 14 |     let _r = api_decode(resp, order_from_json)\n    |         ^^\nnote: use `match` to handle `Ok(v)` and `Err(e)`; with `strict = true` this warning stops compilation.",
+    )
 
     let install_cmd = if m.install_os == "win" { INSTALL_WIN_CMD } else { INSTALL_SCRIPT_CMD }
-    let os_pill = |key: str, label: str| {
-        let cls = if m.install_os == key { "site-pill site-pill-active" } else { "site-pill" }
+    let agent_cmd = pick_text(
+        lang,
+        "Lee https://rtplus.dev/llms.txt y configura un proyecto RT+ aquí",
+        "Read https://rtplus.dev/llms.txt and set up an RT+ project here",
+    )
+
+    let os_tab = |key: str, label: str| {
+        let cls = if m.install_os == key { "site-term-tab site-term-tab-active" } else { "site-term-tab" }
         VNode {
             ..ui_el_attrs("button", cls, [ui_attr("type", "button")], [ui_leaf("span", "", label)]),
             on_click: Some(|| send(Msg::SetInstallOs(key))),
         }
     }
 
+    let hero_pill = ui_link(
+        "site-hero-eyebrow",
+        "/docs/inicio",
+        "",
+        || send(Msg::Go("/docs/inicio")),
+    )
+    let hero_pill_node = VNode {
+        ..hero_pill,
+        children: [
+            ui_leaf("span", "site-hero-pill-ver", "v${RTPLUS_VERSION}"),
+            ui_leaf("span", "", pick_text(lang, "WebAssembly GC · Cero npm · Guía rápida →", "WebAssembly GC · Zero npm · Quick guide →")),
+        ],
+    }
+
     ui_el("div", "", [
         // 1. Hero
         ui_el("section", "site-hero", [
             ui_el("div", "site-hero-copy", [
-                ui_leaf("p", "site-hero-eyebrow", pick_text(
-                    lang,
-                    "RT+ ${RTPLUS_VERSION} · WebAssembly GC · Cero npm",
-                    "RT+ ${RTPLUS_VERSION} · WebAssembly GC · Zero npm",
-                )),
+                hero_pill_node,
                 ui_el_attrs("h1", "site-hero-title", [ui_attr("id", "titulo"), ui_attr("tabindex", "-1")], [
                     ui_leaf("span", "", pick_text(
                         lang,
-                        "Un lenguaje tipado y amigable para construir frontends en WebAssembly.",
+                        "Un lenguaje funcional con tipos estáticos para construir frontends en WebAssembly.",
                         "A friendly, statically typed language for building WebAssembly frontends.",
                     )),
                 ]),
-                ui_leaf("p", "site-hero-lead", pick_text(
+                rich_leaf("p", "site-hero-lead", pick_text(
                     lang,
-                    "Inspirado en el estilo funcional de Gleam (|>), los tipos explícitos de Rust y la legibilidad de Python. Compila directo a WebAssembly con 33 módulos estándar y CSP estricta.",
-                    "Drawing from Gleam's functional pipelines (|>), Rust's static types, and Python's readability. Compiles straight to WebAssembly with 33 standard modules and strict CSP.",
+                    "Combina el encadenamiento de Gleam (`|>`), los tipos explícitos de Rust y la claridad de Python, con 33 módulos estándar integrados.",
+                    "Combines Gleam's functional pipelines (`|>`), Rust's explicit types, and Python's clarity, with 33 built-in standard modules.",
+                )),
+                ui_leaf("p", "site-hero-punch", pick_text(
+                    lang,
+                    "Sin node_modules. Sin null. Con CSP estricta por defecto.",
+                    "Zero node_modules. Zero null. Strict CSP by default.",
                 )),
                 ui_el("div", "site-hero-actions", [
-                    ui_link("site-cta-primary", "/docs/inicio", pick_text(lang, "Empezar en 2 minutos", "Get started in 2 min"), || send(Msg::Go("/docs/inicio"))),
-                    ui_link("site-cta-secondary", "/ejemplos", pick_text(lang, "Probar demos WASM", "Try live WASM demos"), || send(Msg::Go("/ejemplos"))),
-                    ui_link("site-cta-secondary", "/stdlib", pick_text(lang, "Explorar 33 módulos", "Browse 33 modules"), || send(Msg::Go("/stdlib"))),
-                    ui_el_attrs("a", "site-cta-secondary", [ui_attr("href", MANUAL_PDF_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
-                        ui_leaf("span", "", pick_text(lang, "Manual PDF", "PDF Manual")),
-                    ]),
-                    ui_el_attrs("a", "site-cta-secondary", [ui_attr("href", GITHUB_ORG_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
+                    VNode {
+                        ..ui_link("site-cta-primary site-cta-pill", "/docs/inicio", "", || send(Msg::Go("/docs/inicio"))),
+                        children: [
+                            icon_svg("M4 17l6-6-6-6M12 19h8"),
+                            ui_leaf("span", "", pick_text(lang, "Empezar", "Get started")),
+                            ui_leaf("span", "site-cta-chevron", "›"),
+                        ],
+                    },
+                    ui_el_attrs("a", "site-cta-secondary site-cta-pill", [ui_attr("href", GITHUB_ORG_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
                         github_icon_svg(),
                         ui_leaf("span", "", "GitHub"),
+                        ui_leaf("span", "site-cta-chevron", "›"),
                     ]),
                 ]),
-                ui_el("div", "site-pill-row", [
-                    os_pill("unix", "Linux / WSL / macOS"),
-                    os_pill("win", "Windows (PowerShell)"),
+                ui_el("div", "site-hero-links", [
+                    ui_link("site-hero-sublink", "/ejemplos", pick_text(lang, "Probar demos WASM", "Try live WASM demos"), || send(Msg::Go("/ejemplos"))),
+                    ui_leaf("span", "site-hero-sep", "·"),
+                    ui_link("site-hero-sublink", "/stdlib", pick_text(lang, "Explorar 33 módulos", "Browse 33 modules"), || send(Msg::Go("/stdlib"))),
+                    ui_leaf("span", "site-hero-sep", "·"),
+                    ui_el_attrs("a", "site-hero-sublink", [ui_attr("href", MANUAL_PDF_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
+                        ui_leaf("span", "", pick_text(lang, "Manual PDF", "PDF Manual")),
+                    ]),
                 ]),
-                ui_el("div", "site-install-box", [
-                    ui_leaf("pre", "site-install-cmd", install_cmd),
-                    ui_el_attrs("button", "site-btn-copy", [ui_attr("type", "button")], [
-                        ui_leaf("span", "", pick_text(lang, "Copiar", "Copy")),
-                    ]) |> with_click_home(|| send(Msg::CopyText(install_cmd))),
-                ]),
-                ui_leaf("p", "site-install-note", pick_text(
-                    lang,
-                    "Distribuido desde Cloudflare R2 · Requiere Node.js 22+ para `rtplus test` y `rtplus prerender`.",
-                    "Served from Cloudflare R2 · Requires Node.js 22+ for `rtplus test` and `rtplus prerender`.",
-                )),
             ]),
             ui_el("div", "site-hero-stage", [
                 ui_el("div", "site-stage-bar", [
@@ -261,7 +316,60 @@ pub fn view_home(m: Model, send: fn(Msg)) -> VNode {
             ]),
         ]),
 
-        // 2. Métricas verificadas
+        // 2. Instalar RT+ y Agentes IA (estilo Deno)
+        ui_el("section", "site-install-section", [
+            ui_el("div", "site-install-head", [
+                ui_el("div", "site-install-title-row", [
+                    ui_leaf("h2", "site-section-title", pick_text(lang, "Instalar RT+", "Install RT+")),
+                    ui_leaf("span", "site-install-ver", RTPLUS_VERSION),
+                ]),
+                ui_link("site-hero-sublink", "/docs/inicio", pick_text(lang, "Notas de instalación y requisitos", "Install notes & requirements"), || send(Msg::Go("/docs/inicio"))),
+            ]),
+            ui_el("div", "site-term-card", [
+                ui_el("div", "site-term-tabs", [
+                    os_tab("unix", "Linux / WSL / macOS"),
+                    os_tab("win", "Windows (PowerShell)"),
+                ]),
+                ui_el("div", "site-install-box", [
+                    ui_el("div", "site-term-line", [
+                        ui_leaf("span", "site-term-prompt", if m.install_os == "win" { ">" } else { "$" }),
+                        ui_leaf("pre", "site-install-cmd", install_cmd),
+                    ]),
+                    ui_el_attrs("button", "site-btn-copy", [ui_attr("type", "button")], [
+                        icon_svg("M9 9h10v10H9z M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"),
+                        ui_leaf("span", "", pick_text(lang, "Copiar", "Copy")),
+                    ]) |> with_click_home(|| send(Msg::CopyText(install_cmd))),
+                ]),
+            ]),
+            ui_el("div", "site-agent-head", [
+                ui_leaf("h3", "site-card-title", pick_text(lang, "O deja que tu agente lo haga", "Or let your agent do it")),
+                ui_leaf("p", "site-install-note", pick_text(
+                    lang,
+                    "Pega esto en cualquier agente de código.",
+                    "Paste this into any coding agent.",
+                )),
+            ]),
+            ui_el("div", "site-term-card", [
+                ui_leaf("div", "site-term-agents", "Claude Code · Codex · Gemini CLI · OpenCode · Cursor · <tu agente>"),
+                ui_el("div", "site-install-box", [
+                    ui_el("div", "site-term-line", [
+                        ui_leaf("span", "site-term-prompt", ">"),
+                        ui_leaf("pre", "site-install-cmd", agent_cmd),
+                    ]),
+                    ui_el_attrs("button", "site-btn-copy", [ui_attr("type", "button")], [
+                        icon_svg("M9 9h10v10H9z M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"),
+                        ui_leaf("span", "", pick_text(lang, "Copiar", "Copy")),
+                    ]) |> with_click_home(|| send(Msg::CopyText(agent_cmd))),
+                ]),
+            ]),
+            rich_leaf("p", "site-install-note", pick_text(
+                lang,
+                "Instalador oficial desde releases.rtplus.dev · Requiere Node.js 22+ para `rtplus test` y `rtplus prerender`.",
+                "Official installer from releases.rtplus.dev · Requires Node.js 22+ for `rtplus test` and `rtplus prerender`.",
+            )),
+        ]),
+
+        // 3. Métricas verificadas
         ui_el("section", "site-metrics", [
             ui_el("div", "site-metric-item", [
                 ui_leaf("span", "site-metric-val", "595 B"),
@@ -432,7 +540,7 @@ pub fn view_home(m: Model, send: fn(Msg)) -> VNode {
         ui_el("section", "site-section", [
             ui_el("div", "site-section-head", [
                 ui_leaf("h2", "site-section-title", pick_text(lang, "Tamaños reales en producción y compatibilidad", "Real production sizes & browser support")),
-                ui_leaf("p", "site-section-sub", pick_text(
+                rich_leaf("p", "site-section-sub", pick_text(
                     lang,
                     "Cifras medidas en bytes sin comprimir con `rtplus build --js` (con `--gzip` los `.wasm` se reducen a menos de la mitad).",
                     "Uncompressed bytes measured with `rtplus build --js` (with `--gzip`, `.wasm` shrinks below half).",
@@ -512,6 +620,68 @@ pub fn view_home(m: Model, send: fn(Msg)) -> VNode {
             ]),
         ]),
 
+        // 7b. Editores e IDEs con LSP nativo
+        ui_el("section", "site-section", [
+            ui_el("div", "site-section-head", [
+                ui_leaf("h2", "site-section-title", pick_text(lang, "Plugins para editores e IDEs", "Editor & IDE plugins")),
+                rich_leaf("p", "site-section-sub", pick_text(
+                    lang,
+                    "Integraciones listas para `rtplus lsp` con resaltado, diagnósticos estrictos, autocompletado e ir a la definición.",
+                    "Ready-to-use `rtplus lsp` integrations with syntax highlighting, strict diagnostics, autocomplete, and go-to-definition.",
+                )),
+            ]),
+            ui_el("div", "site-grid-3", [
+                ide_card(
+                    "VS Code",
+                    "rtplus.vsix",
+                    pick_text(
+                        lang,
+                        "Colores, errores en vivo, arreglos rápidos (`Ctrl+.`), autocompletado, hover con manual de `std/`, `F12` y formato al guardar.",
+                        "Highlighting, live diagnostics, quick fixes (`Ctrl+.`), autocomplete, `std/` hover docs, `F12`, and format on save.",
+                    ),
+                    "curl -fsSLO https://rtplus.dev/editors/rtplus.vsix && code --install-extension rtplus.vsix",
+                    pick_text(lang, "Descargar .vsix", "Download .vsix"),
+                    "/editors/rtplus.vsix",
+                    true,
+                    "rtplus.vsix",
+                    lang,
+                    send,
+                ),
+                ide_card(
+                    "Zed",
+                    "Tree-sitter + LSP",
+                    pick_text(
+                        lang,
+                        "Extensión nativa en Rust con esquema (`Ctrl+Shift+O`), diagnósticos, `F12` y formato (`Ctrl+Shift+I`). Instálala con `zed: install dev extension`.",
+                        "Native Rust extension with outline (`Ctrl+Shift+O`), diagnostics, `F12`, and formatting (`Ctrl+Shift+I`). Install via `zed: install dev extension`.",
+                    ),
+                    "git clone https://github.com/rtplus-lang/rtplus && zed: install dev extension -> editors/zed",
+                    pick_text(lang, "Ver en GitHub", "View on GitHub"),
+                    "https://github.com/rtplus-lang/rtplus/tree/main/editors/zed",
+                    false,
+                    "",
+                    lang,
+                    send,
+                ),
+                ide_card(
+                    "Emacs",
+                    "rt-mode.el",
+                    pick_text(
+                        lang,
+                        "Modo mayor `rt-mode` con `font-lock` para archivos `.rt` e integración automática con `eglot` sobre `rtplus lsp`.",
+                        "Major mode `rt-mode` with `font-lock` for `.rt` files and automatic `eglot` integration over `rtplus lsp`.",
+                    ),
+                    "(load \"rt-mode.el\") (add-hook 'rt-mode-hook 'eglot-ensure)",
+                    pick_text(lang, "Descargar rt-mode.el", "Download rt-mode.el"),
+                    "/editors/rt-mode.el",
+                    true,
+                    "rt-mode.el",
+                    lang,
+                    send,
+                ),
+            ]),
+        ]),
+
         // 8. Comunidad, licencia y colaboradores
         ui_el("section", "site-section", [
             ui_el("div", "site-contrib-box", [
@@ -523,8 +693,8 @@ pub fn view_home(m: Model, send: fn(Msg)) -> VNode {
                     )),
                     ui_leaf("p", "site-section-sub", pick_text(
                         lang,
-                        "Construido por RFJ Software bajo licencia dual Apache-2.0 / MIT (Rufus & Tito Improved). Buscamos desarrolladores para el compilador en Rust, biblioteca estándar y herramientas LSP: escríbenos a ${CONTACT_EMAIL}.",
-                        "Built by RFJ Software under dual Apache-2.0 / MIT license (Rufus & Tito Improved). We welcome contributors to the Rust compiler, standard library, and LSP tooling: reach us at ${CONTACT_EMAIL}.",
+                        "Construido por RFJ Software bajo licencia dual Apache-2.0 / MIT. Buscamos desarrolladores para el compilador en Rust, biblioteca estándar y herramientas LSP: escríbenos a ${CONTACT_EMAIL}.",
+                        "Built by RFJ Software under dual Apache-2.0 / MIT license. We welcome contributors to the Rust compiler, standard library, and LSP tooling: reach us at ${CONTACT_EMAIL}.",
                     )),
                 ]),
                 ui_el("div", "site-btn-row", [

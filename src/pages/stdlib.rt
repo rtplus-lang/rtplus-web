@@ -135,7 +135,7 @@ pub fn view_stdlib(m: Model, send: fn(Msg)) -> VNode {
             ui_el_attrs("h1", "", [ui_attr("id", "titulo"), ui_attr("tabindex", "-1")], [
                 ui_leaf("span", "", pick_text(lang, "Biblioteca estándar (33 módulos)", "Standard Library (33 modules)")),
             ]),
-            ui_leaf("p", "site-page-lead", pick_text(
+            rich_leaf("p", "site-page-lead", pick_text(
                 lang,
                 "Incluida con `rtplus 0.1.0` sin paquetes externos. Esta tabla usa `std/table` compilado a WebAssembly.",
                 "Bundled with `rtplus 0.1.0` with zero external packages. This explorer is powered by `std/table` in WebAssembly.",
@@ -158,7 +158,7 @@ pub fn view_stdlib(m: Model, send: fn(Msg)) -> VNode {
                     ui_leaf("h2", "site-card-title", selected.name),
                     kit_badge(Tone::Good, cat_label(lang, selected.cat)),
                 ]),
-                ui_leaf("p", "site-card-body", pick_text(lang, selected.desc_es, selected.desc_en)),
+                rich_leaf("p", "site-card-body", pick_text(lang, selected.desc_es, selected.desc_en)),
                 code_panel("import", "RT+", imp_line, lang, || send(Msg::CopyText(imp_line))),
                 ui_leaf("h3", "site-footer-title", pick_text(lang, "Firmas principales", "Key signatures")),
                 ui_el("ul", "site-sig-list", sig_nodes),

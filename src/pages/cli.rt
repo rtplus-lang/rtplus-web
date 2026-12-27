@@ -38,7 +38,7 @@ pub fn view_cli(m: Model, send: fn(Msg)) -> VNode {
         VNode {
             ..ui_el_attrs("button", cls, [ui_attr("type", "button")], [
                 ui_leaf("span", "site-cli-name", "rtplus " + c.name),
-                ui_leaf("span", "site-card-body", pick_text(lang, c.desc_es, c.desc_en)),
+                rich_leaf("span", "site-card-body", pick_text(lang, c.desc_es, c.desc_en)),
             ]),
             on_click: Some(|| send(Msg::CliPick(c.name))),
         }
@@ -71,17 +71,17 @@ pub fn view_cli(m: Model, send: fn(Msg)) -> VNode {
                     ui_leaf("h2", "site-card-title", "rtplus " + selected.name),
                     kit_badge(Tone::Info, selected.cat),
                 ]),
-                ui_leaf("p", "site-card-body", pick_text(lang, selected.desc_es, selected.desc_en)),
-                code_panel("uso / usage", "CLI", selected.usage, lang, || send(Msg::CopyText(selected.usage))),
-                code_panel("ejemplo / example", "BASH", selected.example, lang, || send(Msg::CopyText(selected.example))),
+                rich_leaf("p", "site-card-body", pick_text(lang, selected.desc_es, selected.desc_en)),
+                code_panel(pick_text(lang, "Uso", "Usage"), "CLI", selected.usage, lang, || send(Msg::CopyText(selected.usage))),
+                code_panel(pick_text(lang, "Ejemplo", "Example"), "BASH", selected.example, lang, || send(Msg::CopyText(selected.example))),
             ]),
         ]),
         ui_el("section", "site-section", [
             ui_el("div", "site-section-head", [
                 ui_leaf("h2", "site-section-title", pick_text(lang, "Configuración estándar en rt.toml", "Standard rt.toml configuration")),
-                ui_leaf("p", "site-section-sub", pick_text(
+                rich_leaf("p", "site-section-sub", pick_text(
                     lang,
-                    "Archivo declarativo usado por `check`, `dev`, `test`, `build`, `stats` y `prerender`.",
+                    "Archivo declarativo leído por `check`, `dev`, `test`, `build`, `stats` y `prerender`.",
                     "Declarative project manifest read by `check`, `dev`, `test`, `build`, `stats`, and `prerender`.",
                 )),
             ]),

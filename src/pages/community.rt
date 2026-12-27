@@ -35,7 +35,7 @@ fn area_card(title: str, badge: str, body: str) -> VNode {
             ui_leaf("h3", "site-card-title", title),
             kit_badge(Tone::Info, badge),
         ]),
-        ui_leaf("p", "site-card-body", body),
+        rich_leaf("p", "site-card-body", body),
     ])
 }
 
@@ -180,7 +180,7 @@ pub fn view_community(m: Model, send: fn(Msg)) -> VNode {
                 area_card(
                     pick_text(lang, "Infraestructura y distribución", "Infrastructure & distribution"),
                     "~15%",
-                    pick_text(lang, "Alojamiento de binarios e instaladores en Cloudflare R2, servidores CI/CD multi-plataforma y dominio rtplus.dev.", "Binary & installer hosting on Cloudflare R2, multi-platform CI/CD runners, and rtplus.dev operations."),
+                    pick_text(lang, "Alojamiento de binarios e instaladores en CDN global, servidores CI/CD multi-plataforma y dominio rtplus.dev.", "Binary & installer hosting on global CDN, multi-platform CI/CD runners, and rtplus.dev operations."),
                 ),
                 area_card(
                     pick_text(lang, "Documentación, ejemplos y DevRel", "Documentation, examples & DevRel"),

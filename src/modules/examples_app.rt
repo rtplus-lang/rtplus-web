@@ -1,0 +1,1250 @@
+module examples_app
+
+import clipboard.copy_text(text: str, on_done: fn(bool))
+import "std/app"
+import "std/auth"
+import "std/canvas"
+import "std/combo"
+import "std/csv"
+import "std/date"
+import "std/decimal"
+import "std/dom"
+import "std/file"
+import "std/form"
+import "std/format"
+import "std/gpu"
+import "std/i18n"
+import "std/json"
+import "std/kit"
+import "std/list"
+import "std/math"
+import "std/part"
+import "std/ref"
+import "std/shell"
+import "std/storage"
+import "std/table"
+import "std/task"
+import "std/test"
+import "std/text"
+import "std/time"
+import "std/ui"
+import "../components/ui_shared.rt"
+import "../i18n_data.rt"
+import "../model.rt"
+
+enum ExTab {
+    Tasks,
+    Finance,
+    FormDemo,
+    BenchTable,
+    CanvasDemo,
+    AuthDemo,
+    KitFileDemo,
+    DateMathDemo,
+    TimeRefDemo,
+    GpuTaskDemo,
+    ShellPartDemo,
+}
+
+struct ExTask {
+    id: int,
+    text: str,
+    priority: str,
+    done: bool,
+}
+
+struct ExTasks {
+    draft: str,
+    priority_draft: str,
+    next_id: int,
+    filter: str,
+    items: [ExTask],
+}
+
+struct ExLine {
+    id: int,
+    desc: str,
+    unit: str,
+    qty: int,
+}
+
+struct ExFinance {
+    discount_pct: str,
+    tax_pct: str,
+    currency: str,
+    line_desc: str,
+    line_unit: str,
+    line_qty: int,
+    next_line_id: int,
+    lines: [ExLine],
+}
+
+struct ExBenchRow {
+    id: str,
+    name_es: str,
+    name_en: str,
+    wasm_bytes: int,
+    mjs_bytes: int,
+    target: str,
+}
+
+struct ExModel {
+    lang: Lang,
+    tab: ExTab,
+    notice: str,
+    tasks: ExTasks,
+    finance: ExFinance,
+    contact_form: Form,
+    form_submitted: str,
+    bench_table: TableState,
+    canvas_mode: str,
+    auth_role: str,
+    kit_confirm_open: bool,
+    kit_confirmed_count: int,
+    file_status: str,
+    file_preview_txt: str,
+    date_base: str,
+    date_days: int,
+    math_base: str,
+    math_exp: int,
+    timer_running: bool,
+    timer_ticks: int,
+    timer_last_iso: str,
+    gpu_ready: Option<bool>,
+    gpu_running: bool,
+    gpu_progress: int,
+    gpu_result: str,
+    shell_session: str,
+    shell_event_msg: str,
+}
+
+enum ExMsg {
+    SetTab(ExTab),
+    ShellSync(str),
+    CopyText(str),
+    Copied(bool),
+    TaskDraft(str),
+    TaskPriority(str),
+    TaskAdd,
+    TaskToggle(int),
+    TaskDelete(int),
+    TaskFilter(str),
+    TaskClearDone,
+    FinDiscount(str),
+    FinTax(str),
+    FinCurrency(str),
+    FinLineDesc(str),
+    FinLineUnit(str),
+    FinLineQty(int),
+    FinAddLine,
+    FinDelLine(int),
+    FinExportCsv,
+    DemoFormMsg(FormMsg),
+    DemoFormSubmit,
+    BenchTable(TableMsg),
+    BenchExportCsv,
+    CanvasMode(str),
+    AuthRole(str),
+    KitAskConfirm,
+    KitConfirmYes,
+    KitConfirmNo,
+    FilesPicked([FileRef]),
+    FileReadDone(str),
+    DateBase(str),
+    DateDays(int),
+    MathBase(str),
+    MathExp(int),
+    TimerStart,
+    TimerStop,
+    TimerReset,
+    TimerTick,
+    GpuCheck(bool),
+    GpuRun,
+    GpuDone(Result<[float], str>),
+    TaskProgress(int),
+    TaskDone(Result<str, TaskError>),
+    ShellEmitNotice,
+}
+
+fn tab_key(t: ExTab) -> str {
+    match t {
+        ExTab::Tasks => "tasks",
+        ExTab::Finance => "finance",
+        ExTab::FormDemo => "form",
+        ExTab::BenchTable => "bench",
+        ExTab::CanvasDemo => "canvas",
+        ExTab::AuthDemo => "auth",
+        ExTab::KitFileDemo => "kitfile",
+        ExTab::DateMathDemo => "datemath",
+        ExTab::TimeRefDemo => "timeref",
+        ExTab::GpuTaskDemo => "gputask",
+        ExTab::ShellPartDemo => "shellpart",
+    }
+}
+
+fn tab_from(k: str) -> ExTab {
+    if k == "finance" {
+        ExTab::Finance
+    } else if k == "form" {
+        ExTab::FormDemo
+    } else if k == "bench" {
+        ExTab::BenchTable
+    } else if k == "canvas" {
+        ExTab::CanvasDemo
+    } else if k == "auth" {
+        ExTab::AuthDemo
+    } else if k == "kitfile" {
+        ExTab::KitFileDemo
+    } else if k == "datemath" {
+        ExTab::DateMathDemo
+    } else if k == "timeref" {
+        ExTab::TimeRefDemo
+    } else if k == "gputask" {
+        ExTab::GpuTaskDemo
+    } else if k == "shellpart" {
+        ExTab::ShellPartDemo
+    } else {
+        ExTab::Tasks
+    }
+}
+
+fn parse_lang_from_session(sess: str) -> Lang {
+    if str_starts_with(sess, "en") { Lang::En } else { Lang::Es }
+}
+
+fn empty_demo_form() -> Form {
+    form_new("demo-form", [
+        form_field("nombre", ""),
+        form_field("correo", ""),
+        form_field("pais", ""),
+        form_field("equipo", ""),
+    ])
+}
+
+fn demo_form_rules(lang: Lang) -> [FormRule] {
+    [
+        rule_required("nombre", pick_text(lang, "Escribe tu nombre completo", "Enter your full name")),
+        rule("correo", pick_text(lang, "Introduce un correo válido con @", "Enter a valid email with @"), |v| str_contains(v, "@") and str_contains(v, ".")),
+        rule_required("pais", pick_text(lang, "Elige un país del selector", "Choose a country from the list")),
+        rule_required("equipo", pick_text(lang, "Elige el tamaño del equipo", "Select team size")),
+    ]
+}
+
+fn initial_tasks(lang: Lang) -> ExTasks {
+    ExTasks {
+        draft: "",
+        priority_draft: "alta",
+        next_id: 4,
+        filter: "all",
+        items: [
+            ExTask {
+                id: 1,
+                text: pick_text(lang, "Compilar frontend a WebAssembly (wasm-gc)", "Compile frontend to WebAssembly (wasm-gc)"),
+                priority: "alta",
+                done: true,
+            },
+            ExTask {
+                id: 2,
+                text: pick_text(lang, "Publicar en Cloudflare Pages con CSP estricta", "Deploy to Cloudflare Pages with strict CSP"),
+                priority: "media",
+                done: false,
+            },
+            ExTask {
+                id: 3,
+                text: pick_text(lang, "Revisar bundle con rtplus stats", "Inspect bundle with rtplus stats"),
+                priority: "baja",
+                done: false,
+            },
+        ],
+    }
+}
+
+fn initial_finance(lang: Lang) -> ExFinance {
+    ExFinance {
+        discount_pct: "5.00",
+        tax_pct: "16.00",
+        currency: "MXN",
+        line_desc: "",
+        line_unit: "95.00",
+        line_qty: 1,
+        next_line_id: 3,
+        lines: [
+            ExLine {
+                id: 1,
+                desc: pick_text(lang, "Licencia RT+ Enterprise", "RT+ Enterprise License"),
+                unit: "125.50",
+                qty: 2,
+            },
+            ExLine {
+                id: 2,
+                desc: pick_text(lang, "Soporte Cloudflare Pages", "Cloudflare Pages Setup"),
+                unit: "49.00",
+                qty: 1,
+            },
+        ],
+    }
+}
+
+fn bench_rows() -> [ExBenchRow] {
+    [
+        ExBenchRow { id: "counter-raw", name_es: "Contador mínimo (sin stdlib)", name_en: "Minimal counter (no stdlib)", wasm_bytes: 595, mjs_bytes: 4692, target: "wasm-gc" },
+        ExBenchRow { id: "counter-app", name_es: "Contador con std/app", name_en: "Counter with std/app", wasm_bytes: 11606, mjs_bytes: 12297, target: "wasm-gc" },
+        ExBenchRow { id: "tasks", name_es: "Lista de tareas MVU", name_en: "MVU Task list", wasm_bytes: 14764, mjs_bytes: 12314, target: "wasm-gc" },
+        ExBenchRow { id: "gastos", name_es: "Gastos (std/form + std/table)", name_en: "Expenses (std/form + std/table)", wasm_bytes: 68589, mjs_bytes: 18934, target: "wasm-gc" },
+        ExBenchRow { id: "envios", name_es: "Portal Envíos (RBAC + facturas + i18n)", name_en: "Shipments Portal (RBAC + invoices + i18n)", wasm_bytes: 192449, mjs_bytes: 25954, target: "wasm-gc" },
+    ]
+}
+
+fn line_total_dec(line: ExLine) -> Decimal {
+    let unit_minor = match parse_money(line.unit, 2) {
+        Some(v) => v,
+        None => 0 as i64,
+    }
+    dec_mul(dec(unit_minor, 2), dec_int(line.qty))
+}
+
+fn finance_csv_rows(m: ExModel) -> [[str]] {
+    let mut rows: [[str]] = [["Concepto", "Precio", "Cantidad", "Subtotal"]]
+    for ln in m.finance.lines {
+        let sub = dec_text(dec_round(line_total_dec(ln), 2))
+        push(rows, [ln.desc, ln.unit, "${ln.qty}", sub])
+    }
+    rows
+}
+
+fn cpu_worker_calc(raw: str) -> str {
+    let parts = str_split(raw, ",")
+    let total = len(parts)
+    let mut out: [str] = []
+    for i in 0..total {
+        let v = match parse_money(str_trim(parts[i]), 2) {
+            Some(n) => (n as float) / 100.0,
+            None => 0.0,
+        }
+        let res = v * 2.0 + 1.0
+        push(out, "${res}")
+        let pct = ((i + 1) * 100) / (if total > 0 { total } else { 1 })
+        task_progress(pct)
+    }
+    str_join(out, ", ")
+}
+
+fn counter_part() -> Part<int, int, int> {
+    part_new(
+        "mini-counter",
+        |start: int| start,
+        |_p: int, s: int, delta: int| s + delta,
+        |_p: int, s: int, psend: fn(int)| {
+            ui_el("div", "site-demo-row", [
+                kit_badge(Tone::Good, "Part state: ${s}"),
+                kit_button(Kind::Primary, "+1", || psend(1)),
+                kit_button(Kind::Plain, "+5", || psend(5)),
+            ])
+        },
+    )
+}
+
+fn update(m: ExModel, msg: ExMsg) -> ExModel {
+    match msg {
+        ExMsg::SetTab(t) => ExModel { ..m, tab: t, notice: "" },
+        ExMsg::ShellSync(sess) => ExModel {
+            ..m,
+            shell_session: sess,
+            lang: parse_lang_from_session(sess),
+        },
+        ExMsg::CopyText(_) => m,
+        ExMsg::Copied(ok) => ExModel {
+            ..m,
+            notice: if ok {
+                pick_text(m.lang, "Copiado al portapapeles", "Copied to clipboard")
+            } else {
+                pick_text(m.lang, "Portapapeles no disponible en este contexto", "Clipboard unavailable in this context")
+            },
+        },
+        ExMsg::TaskDraft(s) => ExModel { ..m, tasks: ExTasks { ..m.tasks, draft: s } },
+        ExMsg::TaskPriority(p) => ExModel { ..m, tasks: ExTasks { ..m.tasks, priority_draft: p } },
+        ExMsg::TaskAdd => {
+            let txt = str_trim(m.tasks.draft)
+            if txt == "" {
+                m
+            } else {
+                let item = ExTask { id: m.tasks.next_id, text: txt, priority: m.tasks.priority_draft, done: false }
+                ExModel {
+                    ..m,
+                    tasks: ExTasks {
+                        ..m.tasks,
+                        draft: "",
+                        next_id: m.tasks.next_id + 1,
+                        items: list_add(m.tasks.items, item),
+                    },
+                }
+            }
+        },
+        ExMsg::TaskToggle(id) => ExModel {
+            ..m,
+            tasks: ExTasks {
+                ..m.tasks,
+                items: list_map(m.tasks.items, |t| if t.id == id { ExTask { ..t, done: not t.done } } else { t }),
+            },
+        },
+        ExMsg::TaskDelete(id) => ExModel {
+            ..m,
+            tasks: ExTasks {
+                ..m.tasks,
+                items: list_filter(m.tasks.items, |t| t.id != id),
+            },
+        },
+        ExMsg::TaskFilter(f) => ExModel { ..m, tasks: ExTasks { ..m.tasks, filter: f } },
+        ExMsg::TaskClearDone => ExModel {
+            ..m,
+            tasks: ExTasks {
+                ..m.tasks,
+                items: list_filter(m.tasks.items, |t| not t.done),
+            },
+        },
+        ExMsg::FinDiscount(v) => ExModel { ..m, finance: ExFinance { ..m.finance, discount_pct: v } },
+        ExMsg::FinTax(v) => ExModel { ..m, finance: ExFinance { ..m.finance, tax_pct: v } },
+        ExMsg::FinCurrency(c) => ExModel { ..m, finance: ExFinance { ..m.finance, currency: c } },
+        ExMsg::FinLineDesc(s) => ExModel { ..m, finance: ExFinance { ..m.finance, line_desc: s } },
+        ExMsg::FinLineUnit(s) => ExModel { ..m, finance: ExFinance { ..m.finance, line_unit: s } },
+        ExMsg::FinLineQty(q) => ExModel { ..m, finance: ExFinance { ..m.finance, line_qty: q } },
+        ExMsg::FinAddLine => {
+            let d = str_trim(m.finance.line_desc)
+            if d == "" {
+                m
+            } else {
+                let ln = ExLine {
+                    id: m.finance.next_line_id,
+                    desc: d,
+                    unit: if str_trim(m.finance.line_unit) == "" { "10.00" } else { m.finance.line_unit },
+                    qty: m.finance.line_qty,
+                }
+                ExModel {
+                    ..m,
+                    finance: ExFinance {
+                        ..m.finance,
+                        line_desc: "",
+                        line_qty: 1,
+                        next_line_id: m.finance.next_line_id + 1,
+                        lines: list_add(m.finance.lines, ln),
+                    },
+                }
+            }
+        },
+        ExMsg::FinDelLine(id) => ExModel {
+            ..m,
+            finance: ExFinance {
+                ..m.finance,
+                lines: list_filter(m.finance.lines, |ln| ln.id != id),
+            },
+        },
+        ExMsg::FinExportCsv => ExModel {
+            ..m,
+            notice: pick_text(m.lang, "Archivo cotizacion.csv generado", "Generated cotizacion.csv file"),
+        },
+        ExMsg::DemoFormMsg(fmsg) => ExModel {
+            ..m,
+            contact_form: form_update(m.contact_form, demo_form_rules(m.lang), fmsg),
+            form_submitted: "",
+        },
+        ExMsg::DemoFormSubmit => {
+            let f2 = form_submit(m.contact_form, demo_form_rules(m.lang))
+            if f2.sending {
+                let payload = json_stringify(Json::Obj([
+                    json_entry("nombre", Json::Str(str_trim(form_value(f2, "nombre")))),
+                    json_entry("correo", Json::Str(str_trim(form_value(f2, "correo")))),
+                    json_entry("pais", Json::Str(form_value(f2, "pais"))),
+                    json_entry("equipo", Json::Str(form_value(f2, "equipo"))),
+                ]))
+                ExModel { ..m, contact_form: empty_demo_form(), form_submitted: payload }
+            } else {
+                ExModel { ..m, contact_form: f2, form_submitted: "" }
+            }
+        },
+        ExMsg::BenchTable(tmsg) => ExModel { ..m, bench_table: table_update(m.bench_table, tmsg) },
+        ExMsg::BenchExportCsv => ExModel {
+            ..m,
+            notice: pick_text(m.lang, "Archivo benchmarks.csv generado", "Generated benchmarks.csv file"),
+        },
+        ExMsg::CanvasMode(mode) => ExModel { ..m, canvas_mode: mode },
+        ExMsg::AuthRole(role) => ExModel { ..m, auth_role: role },
+        ExMsg::KitAskConfirm => ExModel { ..m, kit_confirm_open: true },
+        ExMsg::KitConfirmYes => ExModel {
+            ..m,
+            kit_confirm_open: false,
+            kit_confirmed_count: m.kit_confirmed_count + 1,
+            notice: pick_text(m.lang, "Acción confirmada desde kit_confirm", "Action confirmed via kit_confirm"),
+        },
+        ExMsg::KitConfirmNo => ExModel { ..m, kit_confirm_open: false },
+        ExMsg::FilesPicked(files) => {
+            if len(files) == 0 {
+                m
+            } else {
+                let f = files[0]
+                let issue = file_check(f, ".txt,.rt,.json,.csv,.md", 102400.0)
+                match issue {
+                    Some(FileIssue::WrongType) => ExModel {
+                        ..m,
+                        file_status: pick_text(m.lang, "Tipo no permitido: ${f.name}", "Unsupported type: ${f.name}"),
+                        file_preview_txt: "",
+                    },
+                    Some(FileIssue::TooBig) => ExModel {
+                        ..m,
+                        file_status: pick_text(m.lang, "Archivo supera 100 KB: ${f.name}", "File exceeds 100 KB: ${f.name}"),
+                        file_preview_txt: "",
+                    },
+                    None => ExModel {
+                        ..m,
+                        file_status: "${f.name} (${f.size} B)",
+                        file_preview_txt: pick_text(m.lang, "Leyendo archivo en el navegador...", "Reading file locally..."),
+                    },
+                }
+            }
+        },
+        ExMsg::FileReadDone(txt) => ExModel {
+            ..m,
+            file_preview_txt: if str_len(txt) > 360 { str_slice(txt, 0, 360) + "..." } else { txt },
+        },
+        ExMsg::DateBase(s) => ExModel { ..m, date_base: s },
+        ExMsg::DateDays(d) => ExModel { ..m, date_days: d },
+        ExMsg::MathBase(s) => ExModel { ..m, math_base: s },
+        ExMsg::MathExp(e) => ExModel { ..m, math_exp: e },
+        ExMsg::TimerStart => ExModel { ..m, timer_running: true },
+        ExMsg::TimerStop => ExModel { ..m, timer_running: false },
+        ExMsg::TimerReset => ExModel { ..m, timer_running: false, timer_ticks: 0, timer_last_iso: time_format_iso(time_now_ms()) },
+        ExMsg::TimerTick => ExModel { ..m, timer_ticks: m.timer_ticks + 1, timer_last_iso: time_format_iso(time_now_ms()) },
+        ExMsg::GpuCheck(ok) => ExModel { ..m, gpu_ready: Some(ok) },
+        ExMsg::GpuRun => ExModel { ..m, gpu_running: true, gpu_progress: 10, gpu_result: "" },
+        ExMsg::GpuDone(res) => match res {
+            Ok(vals) => {
+                let strs = list_map(vals, |v| "${v}")
+                ExModel {
+                    ..m,
+                    gpu_running: false,
+                    gpu_progress: 100,
+                    gpu_result: "WebGPU: [" + str_join(strs, ", ") + "]",
+                }
+            },
+            Err(e) => ExModel {
+                ..m,
+                gpu_running: false,
+                gpu_progress: 100,
+                gpu_result: "GPU fallback error: ${e}",
+            },
+        },
+        ExMsg::TaskProgress(pct) => ExModel { ..m, gpu_progress: pct },
+        ExMsg::TaskDone(res) => match res {
+            Ok(txt) => ExModel { ..m, gpu_running: false, gpu_progress: 100, gpu_result: "CPU Worker (std/task): [" + txt + "]" },
+            Err(err) => ExModel { ..m, gpu_running: false, gpu_progress: 0, gpu_result: task_error_text(err) },
+        },
+        ExMsg::ShellEmitNotice => ExModel {
+            ..m,
+            shell_event_msg: pick_text(m.lang, "Evento emitido al shell principal", "Event emitted to parent shell"),
+        },
+    }
+}
+
+fn priority_badge(lang: Lang, prio: str) -> VNode {
+    if prio == "alta" {
+        kit_badge(Tone::Bad, pick_text(lang, "Alta", "High"))
+    } else if prio == "media" {
+        kit_badge(Tone::Warn, pick_text(lang, "Media", "Medium"))
+    } else {
+        kit_badge(Tone::Info, pick_text(lang, "Baja", "Low"))
+    }
+}
+
+fn view_tasks(m: ExModel, send: fn(ExMsg)) -> VNode {
+    let lang = m.lang
+    let filtered = list_filter(m.tasks.items, |t| {
+        if m.tasks.filter == "active" { not t.done } else if m.tasks.filter == "done" { t.done } else { true }
+    })
+    let done_count = len(list_filter(m.tasks.items, |t| t.done))
+    let pending_count = len(m.tasks.items) - done_count
+    let list_nodes = if len(filtered) == 0 {
+        [kit_empty(
+            pick_text(lang, "Sin tareas en esta vista", "No tasks in this view"),
+            pick_text(lang, "Añade una nueva arriba o cambia el filtro.", "Add a task above or switch the filter."),
+            [],
+        )]
+    } else {
+        [ui_el("ul", "site-demo-list", list_map(filtered, |t| {
+            let txt_cls = if t.done { "site-demo-done" } else { "" }
+            ui_keyed("${t.id}", ui_el("li", "site-demo-item", [
+                ui_el("div", "site-demo-item-left", [
+                    ui_checkbox("", t.done, |_chk| send(ExMsg::TaskToggle(t.id))),
+                    priority_badge(lang, t.priority),
+                    ui_leaf("span", txt_cls, t.text),
+                ]),
+                kit_button(Kind::Danger, pick_text(lang, "Borrar", "Delete"), || send(ExMsg::TaskDelete(t.id))),
+            ]))
+        }))]
+    }
+    let filter_pill = |key: str, label: str| {
+        let cls = if m.tasks.filter == key { "site-pill site-pill-active" } else { "site-pill" }
+        VNode { ..ui_el_attrs("button", cls, [ui_attr("type", "button")], [ui_leaf("span", "", label)]), on_click: Some(|| send(ExMsg::TaskFilter(key))) }
+    }
+    let prio_pill = |key: str, label: str| {
+        let cls = if m.tasks.priority_draft == key { "site-pill site-pill-active" } else { "site-pill" }
+        VNode { ..ui_el_attrs("button", cls, [ui_attr("type", "button")], [ui_leaf("span", "", label)]), on_click: Some(|| send(ExMsg::TaskPriority(key))) }
+    }
+    let code = "module tareas\nimport \"std/app\"\nimport \"std/list\"\nimport \"std/storage\"\n\njson struct Tarea { id: int, texto: str, prio: str, hecha: bool }\n\nfn update(m: Modelo, msg: Msg) -> Modelo {\n    match msg {\n        Msg::Agregar => Modelo { ..m, borrador: \"\", tareas: list_add(m.tareas, nueva) },\n        Msg::LimpiarHechas => Modelo { ..m, tareas: list_filter(m.tareas, |t| not t.hecha) },\n        Msg::Marcar(id) => Modelo { ..m, tareas: list_map(m.tareas, |t| if t.id == id { Tarea { ..t, hecha: not t.hecha } } else { t }) },\n    }\n}"
+    ui_el("div", "site-example-split", [
+        ui_el("div", "site-demo-panel", [
+            ui_el("div", "site-stage-bar", [
+                ui_leaf("h2", "site-card-title", pick_text(lang, "1. Tareas MVU + Prioridad + Storage", "1. MVU Tasks + Priority + Storage")),
+                kit_badge(Tone::Info, pick_text(lang, "${pending_count} pend. · ${done_count} hechas", "${pending_count} open · ${done_count} done")),
+            ]),
+            ui_form("site-demo-row", || send(ExMsg::TaskAdd), [
+                ui_input("demo-task-input", pick_text(lang, "Nueva tarea...", "New task..."), m.tasks.draft, |s| send(ExMsg::TaskDraft(s)), |_k| {}),
+                kit_button(Kind::Primary, pick_text(lang, "Añadir", "Add"), || send(ExMsg::TaskAdd)),
+            ]),
+            ui_el("div", "site-demo-row", [
+                ui_leaf("span", "site-field-label", pick_text(lang, "Prioridad:", "Priority:")),
+                prio_pill("alta", pick_text(lang, "Alta", "High")),
+                prio_pill("media", pick_text(lang, "Media", "Medium")),
+                prio_pill("baja", pick_text(lang, "Baja", "Low")),
+            ]),
+            ui_el("div", "site-stage-bar", [
+                ui_el("div", "site-pill-row", [
+                    filter_pill("all", pick_text(lang, "Todas", "All")),
+                    filter_pill("active", pick_text(lang, "Activas", "Active")),
+                    filter_pill("done", pick_text(lang, "Hechas", "Done")),
+                ]),
+                kit_button(Kind::Plain, pick_text(lang, "Limpiar hechas", "Clear done"), || send(ExMsg::TaskClearDone)),
+            ]),
+            ui_el("div", "", list_nodes),
+        ]),
+        code_panel("tareas_mvu.rt", "MVU", code, lang, || send(ExMsg::CopyText(code))),
+    ])
+}
+
+fn view_finance(m: ExModel, send: fn(ExMsg)) -> VNode {
+    let lang = m.lang
+    let loc = pick_text(lang, "es-MX", "en-US")
+    let line_totals = list_map(m.finance.lines, |ln| line_total_dec(ln))
+    let bruto_dec = dec_sum(line_totals)
+    let disc_minor = match parse_money(m.finance.discount_pct, 2) { Some(v) => v, None => 0 as i64 }
+    let disc_rate = match dec_div(dec(disc_minor, 2), dec_int(100), 4) { Some(r) => r, None => dec_int(0) }
+    let disc_dec = dec_round(dec_mul(bruto_dec, disc_rate), 2)
+    let subtotal_dec = dec_sub(bruto_dec, disc_dec)
+    let tax_minor = match parse_money(m.finance.tax_pct, 2) { Some(v) => v, None => 0 as i64 }
+    let tax_rate = match dec_div(dec(tax_minor, 2), dec_int(100), 4) { Some(r) => r, None => dec_int(0) }
+    let tax_dec = dec_round(dec_mul(subtotal_dec, tax_rate), 2)
+    let total_dec = dec_add(subtotal_dec, tax_dec)
+    let csv_preview = csv_text(finance_csv_rows(m), ",")
+    let curr_pill = |code: str| {
+        let cls = if m.finance.currency == code { "site-pill site-pill-active" } else { "site-pill" }
+        VNode { ..ui_el_attrs("button", cls, [ui_attr("type", "button")], [ui_leaf("span", "", code)]), on_click: Some(|| send(ExMsg::FinCurrency(code))) }
+    }
+    let line_nodes = list_map(m.finance.lines, |ln| {
+        let sub = format_money(dec_round(line_total_dec(ln), 2).units, m.finance.currency, loc)
+        ui_keyed("${ln.id}", ui_el("li", "site-demo-item", [
+            ui_el("div", "site-demo-item-left", [
+                ui_leaf("strong", "", ln.desc),
+                ui_leaf("span", "site-card-body", "${ln.qty} × ${ln.unit} = ${sub}"),
+            ]),
+            kit_button(Kind::Danger, pick_text(lang, "Quitar", "Remove"), || send(ExMsg::FinDelLine(ln.id))),
+        ]))
+    })
+    let code = "import \"std/csv\"\nimport \"std/decimal\"\nimport \"std/format\"\n\nlet bruto = dec_sum(totales)\nlet desc = dec_round(dec_mul(bruto, tasa_desc), 2)\nlet total = dec_add(dec_sub(bruto, desc), iva)\ncsv_save(\"cotizacion.csv\", filas, \",\")"
+    ui_el("div", "site-example-split", [
+        ui_el("div", "site-demo-panel", [
+            ui_el("div", "site-stage-bar", [
+                ui_leaf("h2", "site-card-title", pick_text(lang, "2. Cotizador multilínea exacto (Decimal + CSV)", "2. Multi-line Exact Quote (Decimal + CSV)")),
+                kit_button(Kind::Plain, pick_text(lang, "Exportar CSV", "Export CSV"), || send(ExMsg::FinExportCsv)),
+            ]),
+            ui_el("ul", "site-demo-list", line_nodes),
+            ui_el("div", "site-calc-grid", [
+                ui_el("div", "site-field-col", [
+                    ui_leaf("label", "site-field-label", pick_text(lang, "Concepto nuevo", "New item")),
+                    ui_input("", pick_text(lang, "Ej. Auditoría WASM", "e.g. WASM Audit"), m.finance.line_desc, |v| send(ExMsg::FinLineDesc(v)), |_k| {}),
+                ]),
+                ui_el("div", "site-field-col", [
+                    ui_leaf("label", "site-field-label", pick_text(lang, "Precio unitario", "Unit price")),
+                    ui_input("", "95.00", m.finance.line_unit, |v| send(ExMsg::FinLineUnit(v)), |_k| {}),
+                ]),
+            ]),
+            ui_el("div", "site-demo-row", [
+                ui_leaf("span", "site-field-label", pick_text(lang, "Cant: ${m.finance.line_qty}", "Qty: ${m.finance.line_qty}")),
+                kit_button(Kind::Plain, "-1", || send(ExMsg::FinLineQty(if m.finance.line_qty > 1 { m.finance.line_qty - 1 } else { 1 }))),
+                kit_button(Kind::Plain, "+1", || send(ExMsg::FinLineQty(m.finance.line_qty + 1))),
+                kit_button(Kind::Primary, pick_text(lang, "Agregar línea", "Add line"), || send(ExMsg::FinAddLine)),
+            ]),
+            ui_el("div", "site-calc-grid", [
+                ui_el("div", "site-field-col", [
+                    ui_leaf("label", "site-field-label", pick_text(lang, "Descuento (%)", "Discount (%)")),
+                    ui_input("", "5.00", m.finance.discount_pct, |v| send(ExMsg::FinDiscount(v)), |_k| {}),
+                ]),
+                ui_el("div", "site-field-col", [
+                    ui_leaf("label", "site-field-label", pick_text(lang, "IVA / Impuesto (%)", "Tax (%)")),
+                    ui_input("", "16.00", m.finance.tax_pct, |v| send(ExMsg::FinTax(v)), |_k| {}),
+                ]),
+            ]),
+            ui_el("div", "site-demo-row", [curr_pill("MXN"), curr_pill("USD"), curr_pill("EUR")]),
+            ui_el("div", "site-calc-summary", [
+                ui_el("div", "site-calc-line", [ui_leaf("span", "", pick_text(lang, "Subtotal bruto", "Gross subtotal")), ui_leaf("strong", "site-calc-sub", format_money(dec_round(bruto_dec, 2).units, m.finance.currency, loc))]),
+                ui_el("div", "site-calc-line", [ui_leaf("span", "", pick_text(lang, "Descuento (${m.finance.discount_pct}%)", "Discount (${m.finance.discount_pct}%)")), ui_leaf("strong", "site-calc-sub", "-" + format_money(disc_dec.units, m.finance.currency, loc))]),
+                ui_el("div", "site-calc-line", [ui_leaf("span", "", pick_text(lang, "Impuesto (${m.finance.tax_pct}%)", "Tax (${m.finance.tax_pct}%)")), ui_leaf("strong", "site-calc-sub", format_money(tax_dec.units, m.finance.currency, loc))]),
+                ui_el("div", "site-calc-line site-calc-total", [ui_leaf("span", "", pick_text(lang, "Total exacto", "Exact total")), ui_leaf("span", "site-calc-total-val", format_money(total_dec.units, m.finance.currency, loc))]),
+            ]),
+            code_panel("cotizacion.csv", "CSV", csv_preview, lang, || send(ExMsg::CopyText(csv_preview))),
+        ]),
+        code_panel("finanzas.rt", "DECIMAL", code, lang, || send(ExMsg::CopyText(code))),
+    ])
+}
+
+fn view_form(m: ExModel, send: fn(ExMsg)) -> VNode {
+    let lang = m.lang
+    let country_opts = [
+        FormOption { value: "MX", label: pick_text(lang, "México (MX)", "Mexico (MX)") },
+        FormOption { value: "ES", label: pick_text(lang, "España (ES)", "Spain (ES)") },
+        FormOption { value: "US", label: pick_text(lang, "Estados Unidos (US)", "United States (US)") },
+        FormOption { value: "CO", label: "Colombia (CO)" },
+    ]
+    let team_opts = [
+        FormOption { value: "", label: pick_text(lang, "Selecciona una opción", "Choose an option") },
+        FormOption { value: "solo", label: pick_text(lang, "1–3 desarrolladores", "1–3 developers") },
+        FormOption { value: "pyme", label: pick_text(lang, "4–20 desarrolladores", "4–20 developers") },
+        FormOption { value: "enterprise", label: pick_text(lang, "20+ empresarial", "20+ enterprise") },
+    ]
+    let pais_combo = Combo {
+        ..combo_field(m.contact_form, "pais", pick_text(lang, "País (std/combo buscable)", "Country (searchable std/combo)"), "", ComboSource::Options(country_opts), |fm| send(ExMsg::DemoFormMsg(fm))),
+        labels: match lang { Lang::Es => combo_labels_es(), Lang::En => combo_labels_en() },
+    }
+    let code = "import \"std/combo\"\nimport \"std/form\"\nimport \"std/json\"\n\nlet combo_pais = combo_field(m.form, \"pais\", \"País\", \"\", ComboSource::Options(paises), send_fm)\nlet payload = json_stringify(solicitud_to_json(datos))"
+    ui_el("div", "site-example-split", [
+        ui_el("div", "site-demo-panel", [
+            ui_leaf("h2", "site-card-title", pick_text(lang, "3. Formulario + Combo buscable + JSON", "3. Form + Searchable Combo + JSON")),
+            form_view(m.contact_form, "", || send(ExMsg::DemoFormSubmit), [
+                form_input(m.contact_form, "nombre", pick_text(lang, "Nombre", "Name"), [], |fm| send(ExMsg::DemoFormMsg(fm))),
+                form_input(m.contact_form, "correo", pick_text(lang, "Correo electrónico", "Email address"), [], |fm| send(ExMsg::DemoFormMsg(fm))),
+                combo_view(pais_combo),
+                form_select(m.contact_form, "equipo", pick_text(lang, "Tamaño del equipo", "Team size"), team_opts, |fm| send(ExMsg::DemoFormMsg(fm))),
+                kit_submit(pick_text(lang, "Validar y generar JSON", "Validate & emit JSON"), m.contact_form.sending),
+            ]),
+            if m.form_submitted != "" { code_panel("payload.json", "JSON", m.form_submitted, lang, || send(ExMsg::CopyText(m.form_submitted))) } else { ui_leaf("span", "", "") },
+        ]),
+        code_panel("formulario_combo.rt", "FORM", code, lang, || send(ExMsg::CopyText(code))),
+    ])
+}
+
+fn view_bench(m: ExModel, send: fn(ExMsg)) -> VNode {
+    let lang = m.lang
+    let lbls = match lang { Lang::Es => table_labels_es(), Lang::En => table_labels_en() }
+    let tbl: Table<ExBenchRow> = Table {
+        id: "bench-table",
+        caption: pick_text(lang, "Tamaños reales de compilación RT+", "Real RT+ compilation sizes"),
+        columns: [
+            table_col("name", pick_text(lang, "Proyecto", "Project"), |r| ui_leaf("span", "", pick_text(lang, r.name_es, r.name_en)), |a, b| a.name_es < b.name_es),
+            table_col("wasm", ".wasm (bytes)", |r| ui_leaf("code", "", "${r.wasm_bytes} B"), |a, b| a.wasm_bytes < b.wasm_bytes),
+            table_col("mjs", ".mjs (bytes)", |r| ui_leaf("code", "", "${r.mjs_bytes} B"), |a, b| a.mjs_bytes < b.mjs_bytes),
+            table_col_plain("target", "Target", |r| kit_badge(Tone::Info, r.target)),
+        ],
+        row_key: |r| r.id,
+        row_name: |r| r.name_es,
+        selectable: true,
+        labels: lbls,
+    }
+    let rows = bench_rows()
+    let page_data = table_local(tbl, m.bench_table, rows, |r, q| {
+        let ql = str_lower(str_trim(q))
+        ql == "" or str_contains(str_lower(r.name_es), ql) or str_contains(str_lower(r.name_en), ql)
+    })
+    let selected_rows = list_filter(rows, |r| list_any(m.bench_table.selected, |sid| sid == r.id))
+    let selected_wasm = list_fold(selected_rows, 0, |acc, r| acc + r.wasm_bytes)
+    let selected_mjs = list_fold(selected_rows, 0, |acc, r| acc + r.mjs_bytes)
+    let code = "let tbl: Table<ExBenchRow> = Table { id: \"bench-table\", selectable: true, ... }\nlet pagina = table_local(tbl, m.estado, filas, coincide)\ntable_view(tbl, m.estado, pagina, |msg| send(Msg::Tabla(msg)))"
+    ui_el("div", "site-example-split", [
+        ui_el("div", "site-demo-panel", [
+            ui_el("div", "site-stage-bar", [
+                ui_leaf("h2", "site-card-title", pick_text(lang, "4. Tabla seleccionable + CSV (std/table)", "4. Selectable Table + CSV (std/table)")),
+                kit_button(Kind::Plain, pick_text(lang, "Descargar CSV", "Download CSV"), || send(ExMsg::BenchExportCsv)),
+            ]),
+            ui_input("", pick_text(lang, "Filtrar proyecto...", "Filter project..."), m.bench_table.query, |q| send(ExMsg::BenchTable(TableMsg::Query(q))), |_k| {}),
+            kit_badge(Tone::Info, pick_text(lang, "Seleccionados: ${len(selected_rows)} · Suma .wasm: ${selected_wasm} B · .mjs: ${selected_mjs} B", "Selected: ${len(selected_rows)} · Sum .wasm: ${selected_wasm} B · .mjs: ${selected_mjs} B")),
+            ui_el("div", "site-compare-wrap", [table_view(tbl, m.bench_table, page_data, |x| send(ExMsg::BenchTable(x)))]),
+        ]),
+        code_panel("tabla_benchmarks.rt", "TABLE", code, lang, || send(ExMsg::CopyText(code))),
+    ])
+}
+
+fn view_canvas(m: ExModel, send: fn(ExMsg)) -> VNode {
+    let lang = m.lang
+    let mode_pill = |key: str, label: str| {
+        let cls = if m.canvas_mode == key { "site-pill site-pill-active" } else { "site-pill" }
+        VNode { ..ui_el_attrs("button", cls, [ui_attr("type", "button")], [ui_leaf("span", "", label)]), on_click: Some(|| send(ExMsg::CanvasMode(key))) }
+    }
+    let code = "import \"std/canvas\"\n\nlet ctx = canvas_get(\"#bench-canvas\")\ncanvas_clear(ctx, 560, 260)\ncanvas_fill_style(ctx, \"#5AA2FF\")\ncanvas_fill_rect(ctx, 160, 44, ancho, 28)"
+    ui_el("div", "site-example-split", [
+        ui_el("div", "site-demo-panel", [
+            ui_leaf("h2", "site-card-title", pick_text(lang, "5. Gráfica 2D dibujada desde WASM (std/canvas)", "5. 2D Chart Drawn from WASM (std/canvas)")),
+            rich_leaf("p", "site-card-body", pick_text(lang, "Comparativa en KB dibujada directamente sobre `<canvas>` por `std/canvas` desde WebAssembly:", "KB comparison drawn directly onto `<canvas>` by `std/canvas` from WebAssembly:")),
+            ui_el("div", "site-pill-row", [
+                mode_pill("raw", pick_text(lang, "Sin comprimir (KB)", "Uncompressed (KB)")),
+                mode_pill("gzip", pick_text(lang, "Comprimido .gz (KB)", "Gzipped .gz (KB)")),
+            ]),
+            ui_el("div", "site-canvas-box", [
+                kit_html_leaf("canvas", "site-canvas-el", [
+                    kit_attr("id", "bench-canvas"),
+                    kit_attr("width", "560"),
+                    kit_attr("height", "260"),
+                    kit_aria("label", pick_text(lang, "Gráfica comparativa de tamaños en WebAssembly", "WebAssembly size comparison chart")),
+                ], ""),
+            ]),
+        ]),
+        code_panel("grafica_canvas.rt", "CANVAS", code, lang, || send(ExMsg::CopyText(code))),
+    ])
+}
+
+fn role_grants(role: str) -> [str] {
+    if role == "admin" { ["*"] } else if role == "operator" { ["envios.*", "facturas.ver", "reportes.ver"] } else { ["docs.ver"] }
+}
+
+fn view_auth(m: ExModel, send: fn(ExMsg)) -> VNode {
+    let lang = m.lang
+    let grants = role_grants(m.auth_role)
+    let rules = [route_need("/envios", "envios.ver"), route_need("/facturas", "facturas.ver"), route_need("/usuarios", "usuarios.editar"), route_need("/docs", "docs.ver")]
+    let role_pill = |key: str, label: str| {
+        let cls = if m.auth_role == key { "site-pill site-pill-active" } else { "site-pill" }
+        VNode { ..ui_el_attrs("button", cls, [ui_attr("type", "button")], [ui_leaf("span", "", label)]), on_click: Some(|| send(ExMsg::AuthRole(key))) }
+    }
+    let perm_row = |perm: str, label: str| {
+        let ok = auth_can(grants, perm)
+        ui_el("div", "site-rbac-item", [
+            ui_el("div", "", [ui_leaf("strong", "", label), ui_leaf("div", "site-card-body", perm)]),
+            kit_badge(if ok { Tone::Good } else { Tone::Bad }, if ok { pick_text(lang, "Permitido", "Allowed") } else { pick_text(lang, "Bloqueado", "Denied") }),
+        ])
+    }
+    let route_row = |path: str| {
+        let ok = route_allowed(rules, grants, path)
+        ui_el("div", "site-rbac-item", [ui_leaf("code", "", path), kit_badge(if ok { Tone::Good } else { Tone::Bad }, if ok { "200 OK" } else { "403 Forbidden" })])
+    }
+    let code = "import \"std/auth\"\n\nlet permisos = [\"envios.*\", \"facturas.ver\"]\nlet puede = auth_can(permisos, \"envios.crear\") // true\nlet acceso = route_allowed(reglas, permisos, ruta)"
+    ui_el("div", "site-example-split", [
+        ui_el("div", "site-demo-panel", [
+            ui_leaf("h2", "site-card-title", pick_text(lang, "6. Control de acceso RBAC (std/auth)", "6. RBAC Access Control (std/auth)")),
+            rich_leaf("p", "site-card-body", pick_text(lang, "Cambia de rol para evaluar `auth_can` (comodines `envios.*` y `*`) y `route_allowed` en vivo:", "Switch roles to evaluate `auth_can` (`envios.*` and `*` wildcards) and `route_allowed` live:")),
+            ui_el("div", "site-pill-row", [
+                role_pill("guest", pick_text(lang, "Invitado (docs.ver)", "Guest (docs.ver)")),
+                role_pill("operator", pick_text(lang, "Operador (envios.*)", "Operator (envios.*)")),
+                role_pill("admin", pick_text(lang, "Admin (*)", "Admin (*)")),
+            ]),
+            ui_leaf("h3", "site-footer-title", pick_text(lang, "Permisos por acción", "Action permissions")),
+            ui_el("div", "site-rbac-grid", [perm_row("docs.ver", pick_text(lang, "Leer docs", "Read docs")), perm_row("envios.crear", pick_text(lang, "Crear envío", "Create shipment")), perm_row("facturas.ver", pick_text(lang, "Ver facturas", "View invoices")), perm_row("usuarios.editar", pick_text(lang, "Editar usuarios", "Edit users"))]),
+            ui_leaf("h3", "site-footer-title", pick_text(lang, "Guardia de rutas (route_allowed)", "Route guard (route_allowed)")),
+            ui_el("div", "site-rbac-grid", [route_row("/docs"), route_row("/envios"), route_row("/facturas"), route_row("/usuarios")]),
+        ]),
+        code_panel("permisos_rbac.rt", "AUTH", code, lang, || send(ExMsg::CopyText(code))),
+    ])
+}
+
+fn view_kit_file(m: ExModel, send: fn(ExMsg)) -> VNode {
+    let lang = m.lang
+    let code = "import \"std/file\"\nimport \"std/kit\"\n\nfile_input(\"demo-file\", \"Elegir archivo\", \".txt,.rt,.json\", false, |fs| send(Msg::Picked(fs)))\nif file_check(f, \".txt,.rt,.json\", 102400.0) == None {\n    file_read(f, |txt| send(Msg::ReadDone(txt)))\n}\nkit_confirm(\"dlg\", \"Confirmar\", \"¿Continuar?\", \"Sí\", on_yes, \"Cancelar\", on_no)"
+    ui_el("div", "site-example-split", [
+        ui_el("div", "site-demo-panel", [
+            ui_leaf("h2", "site-card-title", pick_text(lang, "7. Kit UI, Confirmación y Archivos (std/kit + std/file)", "7. Kit UI, Confirm & Local Files (std/kit + std/file)")),
+            rich_leaf("p", "site-card-body", pick_text(
+                lang,
+                "Inspecciona archivos locales con `file_check` y `file_read` sin subir nada al servidor, y prueba `kit_confirm` accesible:",
+                "Validate and read local files with `file_check` and `file_read` without uploading anything, and test accessible `kit_confirm`:",
+            )),
+            ui_el("div", "site-demo-row", [
+                kit_badge(Tone::Good, "Good"),
+                kit_badge(Tone::Warn, "Warn"),
+                kit_badge(Tone::Bad, "Bad"),
+                kit_badge(Tone::Info, "Info"),
+            ]),
+            ui_el("div", "site-demo-row", [
+                kit_button(Kind::Primary, pick_text(lang, "Abrir kit_confirm", "Open kit_confirm"), || send(ExMsg::KitAskConfirm)),
+                kit_badge(Tone::Info, pick_text(lang, "Confirmaciones: ${m.kit_confirmed_count}", "Confirmed: ${m.kit_confirmed_count}")),
+            ]),
+            if m.kit_confirm_open {
+                kit_confirm(
+                    "demo-confirm-dlg",
+                    pick_text(lang, "Confirmar acción", "Confirm action"),
+                    pick_text(lang, "Este diálogo accesible enfoca primero la opción segura.", "This accessible dialog focuses the safe option first."),
+                    pick_text(lang, "Sí, confirmar", "Yes, confirm"),
+                    || send(ExMsg::KitConfirmYes),
+                    pick_text(lang, "Cancelar", "Cancel"),
+                    || send(ExMsg::KitConfirmNo),
+                )
+            } else {
+                ui_leaf("span", "", "")
+            },
+            file_input(
+                "demo-file-input",
+                pick_text(lang, "Seleccionar archivo (.txt, .rt, .json, .csv, .md ≤ 100 KB)", "Choose file (.txt, .rt, .json, .csv, .md ≤ 100 KB)"),
+                ".txt,.rt,.json,.csv,.md",
+                false,
+                |fs| send(ExMsg::FilesPicked(fs)),
+            ),
+            if m.file_status != "" { kit_badge(Tone::Info, m.file_status) } else { ui_leaf("span", "", "") },
+            if m.file_preview_txt != "" { code_panel("preview.txt", "FILE", m.file_preview_txt, lang, || send(ExMsg::CopyText(m.file_preview_txt))) } else { ui_leaf("span", "", "") },
+        ]),
+        code_panel("kit_y_archivos.rt", "KIT+FILE", code, lang, || send(ExMsg::CopyText(code))),
+    ])
+}
+
+fn view_date_math(m: ExModel, send: fn(ExMsg)) -> VNode {
+    let lang = m.lang
+    let loc = pick_text(lang, "es-MX", "en-US")
+    let parsed = match date_parse(m.date_base) {
+        Some(d) => d,
+        None => date_today(""),
+    }
+    let plus_days = date_add_days(parsed, m.date_days)
+    let plus_month = date_add_months(parsed, 1)
+    let diff = date_days_between(parsed, plus_month)
+    let formatted = date_format(plus_days, "long", loc)
+
+    let base_f = match parse_money(m.math_base, 2) {
+        Some(v) => (v as float) / 100.0,
+        None => 1000.0,
+    }
+    let growth = math_round(base_f * math_pow(1.08, m.math_exp as float) * 100.0) / 100.0
+    let hyp = math_round(math_sqrt(3.0 * 3.0 + 4.0 * 4.0) * 100.0) / 100.0
+
+    let code = "import \"std/date\"\nimport \"std/math\"\n\nlet d = date_add_days(base, 30)\nlet texto = date_format(d, \"long\", \"es-MX\")\nlet monto = math_round(capital * math_pow(1.08, anios as float) * 100.0) / 100.0"
+
+    ui_el("div", "site-example-split", [
+        ui_el("div", "site-demo-panel", [
+            ui_leaf("h2", "site-card-title", pick_text(lang, "8. Calendario y Matemáticas (std/date + std/math)", "8. Calendar & Math (std/date + std/math)")),
+            ui_el("div", "site-calc-grid", [
+                ui_el("div", "site-field-col", [
+                    ui_leaf("label", "site-field-label", pick_text(lang, "Fecha base (YYYY-MM-DD)", "Base date (YYYY-MM-DD)")),
+                    ui_input("", "2026-12-27", m.date_base, |v| send(ExMsg::DateBase(v)), |_k| {}),
+                ]),
+                ui_el("div", "site-field-col", [
+                    ui_leaf("label", "site-field-label", pick_text(lang, "Sumar días: ${m.date_days}", "Add days: ${m.date_days}")),
+                    ui_el("div", "site-demo-row", [
+                        kit_button(Kind::Plain, "-7d", || send(ExMsg::DateDays(m.date_days - 7))),
+                        kit_button(Kind::Plain, "+15d", || send(ExMsg::DateDays(m.date_days + 15))),
+                        kit_button(Kind::Primary, "+30d", || send(ExMsg::DateDays(m.date_days + 30))),
+                    ]),
+                ]),
+            ]),
+            ui_el("div", "site-calc-summary", [
+                ui_el("div", "site-calc-line", [ui_leaf("span", "", pick_text(lang, "Vencimiento (+${m.date_days} días)", "Due date (+${m.date_days} days)")), ui_leaf("strong", "site-calc-sub", "${date_text(plus_days)} (${formatted})")]),
+                ui_el("div", "site-calc-line", [ui_leaf("span", "", pick_text(lang, "+1 mes calendario", "+1 calendar month")), ui_leaf("strong", "site-calc-sub", "${date_text(plus_month)} (${diff} d)")]),
+            ]),
+            ui_el("div", "site-calc-grid", [
+                ui_el("div", "site-field-col", [
+                    ui_leaf("label", "site-field-label", pick_text(lang, "Capital inicial (8% anual)", "Initial capital (8% APR)")),
+                    ui_input("", "1000", m.math_base, |v| send(ExMsg::MathBase(v)), |_k| {}),
+                ]),
+                ui_el("div", "site-field-col", [
+                    ui_leaf("label", "site-field-label", pick_text(lang, "Años: ${m.math_exp}", "Years: ${m.math_exp}")),
+                    ui_el("div", "site-demo-row", [
+                        kit_button(Kind::Plain, "-1", || send(ExMsg::MathExp(if m.math_exp > 1 { m.math_exp - 1 } else { 1 }))),
+                        kit_button(Kind::Primary, "+1", || send(ExMsg::MathExp(m.math_exp + 1))),
+                    ]),
+                ]),
+            ]),
+            ui_el("div", "site-calc-summary", [
+                ui_el("div", "site-calc-line", [ui_leaf("span", "", pick_text(lang, "Interés compuesto (math_pow)", "Compound growth (math_pow)")), ui_leaf("strong", "site-calc-sub", "${growth}")]),
+                ui_el("div", "site-calc-line", [ui_leaf("span", "", "math_sqrt(3² + 4²)"), ui_leaf("strong", "site-calc-sub", "${hyp}")]),
+            ]),
+        ]),
+        code_panel("fechas_math.rt", "DATE+MATH", code, lang, || send(ExMsg::CopyText(code))),
+    ])
+}
+
+fn view_time_ref(m: ExModel, send: fn(ExMsg)) -> VNode {
+    let lang = m.lang
+    let secs = m.timer_ticks / 10
+    let tenths = m.timer_ticks % 10
+    let code = "import \"std/ref\"\nimport \"std/time\"\n\nlet timer_ref = ref_new(0) // fuera de Model (Regla 6)\n// En effect:\nlet id = time_set_interval(100, || send(Msg::Tick))\nref_set(timer_ref, id)\n// Al detener:\ntime_clear_timer(ref_get(timer_ref))"
+    ui_el("div", "site-example-split", [
+        ui_el("div", "site-demo-panel", [
+            ui_leaf("h2", "site-card-title", pick_text(lang, "9. Cronómetro en vivo + Ref (std/time + std/ref)", "9. Live Stopwatch + Ref (std/time + std/ref)")),
+            rich_leaf("p", "site-card-body", pick_text(
+                lang,
+                "Demuestra la Regla 6: el identificador del intervalo vive en `Ref<int>` dentro de `effect`, nunca dentro de `Model`.",
+                "Demonstrates Rule 6: the interval ID lives in `Ref<int>` inside `effect`, never inside `Model`.",
+            )),
+            ui_el("div", "site-stage-live", [
+                ui_leaf("span", "site-stage-count", "${secs}.${tenths} s"),
+                kit_badge(if m.timer_running { Tone::Good } else { Tone::Info }, if m.timer_running { pick_text(lang, "Corriendo", "Running") } else { pick_text(lang, "Pausado", "Paused") }),
+            ]),
+            ui_el("div", "site-demo-row", [
+                kit_button(Kind::Primary, pick_text(lang, "Iniciar", "Start"), || send(ExMsg::TimerStart)),
+                kit_button(Kind::Plain, pick_text(lang, "Pausar", "Pause"), || send(ExMsg::TimerStop)),
+                kit_button(Kind::Danger, pick_text(lang, "Reiniciar", "Reset"), || send(ExMsg::TimerReset)),
+            ]),
+            ui_leaf("p", "site-card-body", "UTC ISO (time_format_iso): ${m.timer_last_iso}"),
+        ]),
+        code_panel("cronometro_ref.rt", "TIME+REF", code, lang, || send(ExMsg::CopyText(code))),
+    ])
+}
+
+fn view_gpu_task(m: ExModel, send: fn(ExMsg)) -> VNode {
+    let lang = m.lang
+    let gpu_badge = match m.gpu_ready {
+        Some(true) => kit_badge(Tone::Good, pick_text(lang, "WebGPU disponible", "WebGPU available")),
+        Some(false) => kit_badge(Tone::Warn, pick_text(lang, "Sin WebGPU -> CPU Worker", "No WebGPU -> CPU Worker")),
+        None => kit_badge(Tone::Info, pick_text(lang, "Detectando GPU...", "Checking GPU...")),
+    }
+    let code = "import \"std/gpu\"\nimport \"std/task\"\n\ngpu_available(|ok| send(Msg::GpuReady(ok)))\n// Si hay GPU:\ngpu_compute(wgsl, [1.0, 2.0, 3.0, 4.0], 4, 4, |r| send(Msg::FinGpu(r)))\n// Fallback paralelo en Web Worker:\ntask_run_progress(\"calc\", cpu_worker_calc, \"1,2,3,4\", on_pct, on_done)"
+    ui_el("div", "site-example-split", [
+        ui_el("div", "site-demo-panel", [
+            ui_el("div", "site-stage-bar", [
+                ui_leaf("h2", "site-card-title", pick_text(lang, "10. Cómputo WebGPU + Web Worker (std/gpu + std/task)", "10. WebGPU + Web Worker (std/gpu + std/task)")),
+                gpu_badge,
+            ]),
+            rich_leaf("p", "site-card-body", pick_text(
+                lang,
+                "Calcula `x * 2 + 1` sobre `[1, 2, 3, 4, 5, 6, 7, 8]`: usa shader WGSL vía `gpu_compute` si tu navegador soporta WebGPU, o cambia automáticamente a `task_run_progress` en Web Worker.",
+                "Computes `x * 2 + 1` over `[1, 2, 3, 4, 5, 6, 7, 8]`: runs a WGSL shader via `gpu_compute` when WebGPU is available, or falls back automatically to a `task_run_progress` Web Worker.",
+            )),
+            ui_el("div", "site-demo-row", [
+                kit_button(Kind::Primary, pick_text(lang, "Ejecutar cálculo paralelo", "Run parallel compute"), || send(ExMsg::GpuRun)),
+                kit_badge(Tone::Info, "${m.gpu_progress}%"),
+            ]),
+            if m.gpu_result != "" {
+                code_panel("resultado.txt", "COMPUTE", m.gpu_result, lang, || send(ExMsg::CopyText(m.gpu_result)))
+            } else {
+                ui_leaf("span", "", "")
+            },
+        ]),
+        code_panel("gpu_worker.rt", "GPU+TASK", code, lang, || send(ExMsg::CopyText(code))),
+    ])
+}
+
+fn view_shell_part(m: ExModel, send: fn(ExMsg)) -> VNode {
+    let lang = m.lang
+    let code = "import \"std/part\"\nimport \"std/shell\"\n\n// Módulo cargado bajo demanda en /ejemplos:\nlet sesion = shell_get_session()\nshell_on_context(|ctx| send(Msg::ShellSync(ctx)))\nshell_emit_event(\"notice:show\", \"Hola desde el micro-frontend\")\n\n// Widget encapsulado con estado propio:\napp_part(counter_part(), \"demo-part\", 10)"
+    ui_el("div", "site-example-split", [
+        ui_el("div", "site-demo-panel", [
+            ui_leaf("h2", "site-card-title", pick_text(lang, "11. Micro-Frontend + Widgets (std/shell + std/part)", "11. Micro-Frontend + Widgets (std/shell + std/part)")),
+            rich_leaf("p", "site-card-body", pick_text(
+                lang,
+                "Toda esta página `/ejemplos` corre en un chunk separado (`examples.wasm`) montado por `std/shell`. Cambia el idioma o tema en la barra superior y observa cómo se sincroniza en vivo:",
+                "This entire `/ejemplos` page runs in a lazy-loaded chunk (`examples.wasm`) mounted via `std/shell`. Toggle language or theme in the top bar to watch live context sync:",
+            )),
+            ui_el("div", "site-calc-summary", [
+                ui_el("div", "site-calc-line", [
+                    ui_leaf("span", "", "shell_get_session()"),
+                    ui_leaf("strong", "site-calc-sub", m.shell_session),
+                ]),
+            ]),
+            ui_el("div", "site-demo-row", [
+                kit_button(Kind::Primary, pick_text(lang, "Emitir evento al shell padre", "Emit event to parent shell"), || send(ExMsg::ShellEmitNotice)),
+            ]),
+            if m.shell_event_msg != "" { kit_badge(Tone::Good, m.shell_event_msg) } else { ui_leaf("span", "", "") },
+            ui_leaf("h3", "site-footer-title", pick_text(lang, "Componente aislado std/part", "Isolated std/part widget")),
+            app_part(counter_part(), "demo-part-counter", 10),
+        ]),
+        code_panel("shell_y_part.rt", "SHELL+PART", code, lang, || send(ExMsg::CopyText(code))),
+    ])
+}
+
+fn view(m: ExModel, send: fn(ExMsg)) -> VNode {
+    let lang = m.lang
+    let tabs = [
+        Tab { key: "tasks", label: pick_text(lang, "1. Tareas MVU", "1. MVU Tasks") },
+        Tab { key: "finance", label: pick_text(lang, "2. Decimal + CSV", "2. Decimal + CSV") },
+        Tab { key: "form", label: pick_text(lang, "3. Form + Combo", "3. Form + Combo") },
+        Tab { key: "bench", label: pick_text(lang, "4. Tabla", "4. Table") },
+        Tab { key: "canvas", label: pick_text(lang, "5. Canvas", "5. Canvas") },
+        Tab { key: "auth", label: pick_text(lang, "6. RBAC Auth", "6. RBAC Auth") },
+        Tab { key: "kitfile", label: pick_text(lang, "7. Kit + File", "7. Kit + File") },
+        Tab { key: "datemath", label: pick_text(lang, "8. Date + Math", "8. Date + Math") },
+        Tab { key: "timeref", label: pick_text(lang, "9. Time + Ref", "9. Time + Ref") },
+        Tab { key: "gputask", label: "10. GPU + Task" },
+        Tab { key: "shellpart", label: "11. Shell + Part" },
+    ]
+    let panel = match m.tab {
+        ExTab::Tasks => view_tasks(m, send),
+        ExTab::Finance => view_finance(m, send),
+        ExTab::FormDemo => view_form(m, send),
+        ExTab::BenchTable => view_bench(m, send),
+        ExTab::CanvasDemo => view_canvas(m, send),
+        ExTab::AuthDemo => view_auth(m, send),
+        ExTab::KitFileDemo => view_kit_file(m, send),
+        ExTab::DateMathDemo => view_date_math(m, send),
+        ExTab::TimeRefDemo => view_time_ref(m, send),
+        ExTab::GpuTaskDemo => view_gpu_task(m, send),
+        ExTab::ShellPartDemo => view_shell_part(m, send),
+    }
+    ui_el("div", "", [
+        kit_notice(Tone::Info, m.notice),
+        kit_tabs(
+            "examples-tabs",
+            pick_text(lang, "Selector de ejemplos WASM", "WASM examples switcher"),
+            tabs,
+            tab_key(m.tab),
+            |k| send(ExMsg::SetTab(tab_from(k))),
+            panel,
+        ),
+        ui_el("div", "site-stage-live", [
+            rich_leaf("span", "site-card-body", pick_text(
+                lang,
+                "¿Buscas proyectos completos con servidor backend (`envios`, `shop`, `gastos`, `studio`)?",
+                "Looking for full-stack apps with backend servers (`envios`, `shop`, `gastos`, `studio`)?",
+            )),
+            ui_el_attrs("a", "site-cta-secondary", [ui_attr("href", GITHUB_ORG_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
+                ui_leaf("span", "", pick_text(lang, "Ver repositorios en GitHub", "Browse repos on GitHub")),
+            ]),
+        ]),
+    ])
+}
+
+fn draw_bench_canvas(m: ExModel) {
+    let ctx = canvas_get("#bench-canvas")
+    if ctx == 0 {
+        return
+    }
+    canvas_clear(ctx, 560, 260)
+    canvas_fill_style(ctx, "#060a14")
+    canvas_fill_rect(ctx, 0, 0, 560, 260)
+    let gzip = m.canvas_mode == "gzip"
+    let labels = ["Counter std/app", "Tasks MVU", "Gastos App", "rtplus.dev", "SPA JS Tipica"]
+    let vals = if gzip { [5, 7, 31, 82, 240] } else { [12, 15, 69, 182, 620] }
+    let colors = ["#5AA2FF", "#5AA2FF", "#0069FC", "#4ADE80", "#F59E0B"]
+    canvas_stroke_line(ctx, 145, 22, 145, 236, 1)
+    for i in 0..5 {
+        let y = 30 + i * 42
+        let w = (vals[i] * 330) / 620
+        let bar_w = if w < 6 { 6 } else { w }
+        canvas_fill_style(ctx, "#BBD8FF")
+        canvas_fill_text(ctx, labels[i], 14, y + 18)
+        canvas_fill_style(ctx, colors[i])
+        canvas_fill_rect(ctx, 155, y, bar_w, 24)
+        canvas_fill_style(ctx, "#E8EEF8")
+        canvas_fill_text(ctx, "${vals[i]} KB", 163 + bar_w, y + 18)
+    }
+}
+
+fn export_bench_csv() {
+    let mut rows: [[str]] = [["Proyecto", "WASM_Bytes", "MJS_Bytes", "Target"]]
+    for r in bench_rows() {
+        push(rows, [r.name_es, "${r.wasm_bytes}", "${r.mjs_bytes}", r.target])
+    }
+    csv_save("benchmarks.csv", rows, ",")
+}
+
+fn make_initial(lang: Lang, sess: str) -> ExModel {
+    ExModel {
+        lang: lang,
+        tab: ExTab::Tasks,
+        notice: "",
+        tasks: initial_tasks(lang),
+        finance: initial_finance(lang),
+        contact_form: empty_demo_form(),
+        form_submitted: "",
+        bench_table: table_state("wasm", false, 10),
+        canvas_mode: "raw",
+        auth_role: "operator",
+        kit_confirm_open: false,
+        kit_confirmed_count: 0,
+        file_status: "",
+        file_preview_txt: "",
+        date_base: "2026-12-27",
+        date_days: 30,
+        math_base: "1000",
+        math_exp: 5,
+        timer_running: false,
+        timer_ticks: 0,
+        timer_last_iso: time_format_iso(time_now_ms()),
+        gpu_ready: None,
+        gpu_running: false,
+        gpu_progress: 0,
+        gpu_result: "",
+        shell_session: sess,
+        shell_event_msg: "",
+    }
+}
+
+fn start_examples(container: str) {
+    let sess = shell_get_session()
+    let eff_sess = if sess == "" { "es|dark" } else { sess }
+    let lang = parse_lang_from_session(eff_sess)
+    let timer_ref = ref_new(0)
+    let initial = make_initial(lang, eff_sess)
+
+    let eff = |m: ExModel, msg: ExMsg, send: fn(ExMsg)| {
+        match msg {
+            ExMsg::CopyText(txt) => copy_text(txt, |ok| send(ExMsg::Copied(ok))),
+            ExMsg::SetTab(ExTab::CanvasDemo) | ExMsg::CanvasMode(_) => draw_bench_canvas(m),
+            ExMsg::SetTab(ExTab::GpuTaskDemo) => gpu_available(|ok| send(ExMsg::GpuCheck(ok))),
+            ExMsg::FinExportCsv => csv_save("cotizacion.csv", finance_csv_rows(m), ","),
+            ExMsg::BenchExportCsv => export_bench_csv(),
+            ExMsg::DemoFormSubmit => match form_first_error(m.contact_form) {
+                Some(id) => dom_focus(id),
+                None => {},
+            },
+            ExMsg::FilesPicked(files) => {
+                if len(files) > 0 {
+                    let f = files[0]
+                    if file_check(f, ".txt,.rt,.json,.csv,.md", 102400.0) == None {
+                        file_read(f, |txt| send(ExMsg::FileReadDone(txt)))
+                    }
+                }
+            },
+            ExMsg::TimerStart => {
+                if ref_get(timer_ref) == 0 {
+                    let tid = time_set_interval(100, || send(ExMsg::TimerTick))
+                    ref_set(timer_ref, tid)
+                }
+            },
+            ExMsg::TimerStop | ExMsg::TimerReset => {
+                let tid = ref_get(timer_ref)
+                if tid != 0 {
+                    time_clear_timer(tid)
+                    ref_set(timer_ref, 0)
+                }
+            },
+            ExMsg::GpuRun => {
+                let use_gpu = match m.gpu_ready { Some(true) => true, _ => false }
+                if use_gpu {
+                    let wgsl = "@group(0) @binding(0) var<storage, read> src: array<f32>;\n@group(0) @binding(1) var<storage, read_write> dst: array<f32>;\n@compute @workgroup_size(1)\nfn main(@builtin(global_invocation_id) id: vec3<u32>) {\n  let i = id.x;\n  dst[i] = src[i] * 2.0 + 1.0;\n}"
+                    gpu_compute(wgsl, [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0], 8, 8, |res| send(ExMsg::GpuDone(res)))
+                } else {
+                    task_run_progress("gpu-fallback", cpu_worker_calc, "1,2,3,4,5,6,7,8", |pct| send(ExMsg::TaskProgress(pct)), |res| send(ExMsg::TaskDone(res)))
+                }
+            },
+            ExMsg::ShellEmitNotice => {
+                shell_emit_event("notice:show", pick_text(m.lang, "Evento recibido desde el micro-frontend /ejemplos", "Event received from /ejemplos micro-frontend"))
+            },
+            _ => {},
+        }
+    }
+
+    let send = app_run_fx(container, initial, update, view, eff)
+    shell_on_context(|ctx| send(ExMsg::ShellSync(ctx)))
+}
+
+export fn mount(container: str) {
+    let target = if container == "" { "#examples-mount" } else { container }
+    dom_set_text("examples-mount", "")
+    start_examples(target)
+}
+
+export fn init() {
+    kit_start()
+    start_examples("#app")
+}
+
+test "demos wasm completas en examples_app" {
+    init()
+    test_type(".demo-task-input", "Demo shell")
+    test_click("Añadir")
+    assert(test_count(".site-demo-item") >= 4, "tarea añadida")
+
+    test_click("2. Decimal + CSV")
+    assert(str_contains(test_text("#examples-tabs-panel"), "300"), "decimal exacto")
+
+    test_click("7. Kit + File")
+    test_click("Abrir kit_confirm")
+    test_click("Sí, confirmar")
+    assert(str_contains(test_text("#examples-tabs-panel"), "Confirmaciones: 1"), "kit_confirm funciona")
+
+    test_click("8. Date + Math")
+    assert(str_contains(test_text("#examples-tabs-panel"), "2027-01-26"), "date_add_days funciona")
+
+    test_click("11. Shell + Part")
+    test_click("+5")
+    assert(str_contains(test_text("#examples-tabs-panel"), "Part state: 15"), "std/part funciona")
+}

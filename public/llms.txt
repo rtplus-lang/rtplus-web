@@ -3,10 +3,15 @@
 > Statically typed functional frontend language compiling to WebAssembly (`wasm-gc` and linear `wasm`) with built-in MVU UI, forms, tables, decimal math, strict CSP security, and zero npm dependencies. Built by RFJ Software.
 
 ## Installation
-- Official installer (Linux/WSL/macOS via Cloudflare R2): `curl -fsSL https://releases.rtplus.dev/install.sh | sh`
-- Official installer (Windows PowerShell via Cloudflare R2): `irm https://releases.rtplus.dev/install.ps1 | iex`
+- Official installer (Linux/WSL/macOS): `curl -fsSL https://releases.rtplus.dev/install.sh | sh`
+- Official installer (Windows PowerShell): `irm https://releases.rtplus.dev/install.ps1 | iex`
 - From source (Rust 1.97+ & Node.js 22+): `cargo install --path .`
 - Verify: `rtplus --version` (`0.1.0`)
+
+## IDE Plugins (`rtplus lsp`)
+- VS Code (`.vsix`): `https://rtplus.dev/editors/rtplus.vsix` (`code --install-extension rtplus.vsix`)
+- Zed (`editors/zed`): `https://github.com/rtplus-lang/rtplus/tree/main/editors/zed` (`zed: install dev extension`)
+- Emacs (`rt-mode.el` + `eglot`): `https://rtplus.dev/editors/rt-mode.el`
 
 ## Six Core Rules of RT+
 1. App state lives in `std/app`'s immutable `Model` (no mutable globals).
@@ -23,7 +28,7 @@
 
 ## Key Pages on https://rtplus.dev
 - [Home](https://rtplus.dev/): Overview, live WebAssembly MVU demo, compiler metrics, 6 rules, and browser support matrix.
-- [Getting Started](https://rtplus.dev/docs/inicio): R2 install script, `rtplus new`, `rtplus dev`, `rtplus test`, `rtplus build`, and LSP editors.
+- [Getting Started](https://rtplus.dev/docs/inicio): Official install script, `rtplus new`, `rtplus dev`, `rtplus test`, `rtplus build`, and LSP editors.
 - [Language Reference](https://rtplus.dev/docs/lenguaje): Types, `json struct`, `enum`, exhaustive `match`, `|>`, `import "@/..."`, and explicit non-features.
 - [Architecture](https://rtplus.dev/docs/arquitectura): MVU loop (`app_run`, `app_run_fx`), immutability, `std/ref`, `std/part`, and effect isolation.
 - [UI, CSS & std/kit](https://rtplus.dev/docs/interfaces): `VNode`, `std/kit` components, themes (`light`, `dark`, `corporate`, `bootstrap`), CSS layers, and strict class validation.
@@ -34,6 +39,6 @@
 - [Deployment & WebAssembly](https://rtplus.dev/docs/despliegue): `wasm-gc` vs `wasm`, WIT Component Model, `std/shell` micro-frontends, `rtplus prerender`, and Cloudflare Pages.
 - [Migration & Recipes](https://rtplus.dev/docs/migracion): Equivalence guide from JS/TS, Python, and PHP plus common compiler fixes.
 - [Standard Library](https://rtplus.dev/stdlib): Interactive explorer for all 33 standard modules (`app`, `ui`, `kit`, `part`, `router`, `shell`, `canvas`, `form`, `combo`, `table`, `api`, `auth`, `report`, `list`, `map`, `text`, `json`, `decimal`, `format`, `date`, `math`, `csv`, `i18n`, `file`, `ref`, `storage`, `time`, `ws`, `task`, `gpu`, `dom`, `http`, `test`).
-- [Live WASM Examples](https://rtplus.dev/ejemplos): Interactive MVU tasks, exact `std/decimal` + `std/format` calculator, reactive `std/form`, and `std/table` benchmarks.
+- [Live WASM Examples](https://rtplus.dev/ejemplos): 11 interactive apps in a lazy-loaded `std/shell` module: MVU tasks, exact `std/decimal` + CSV quote builder, reactive `std/form` + `std/combo`, `std/table` selection, `std/canvas` charts, `std/auth` RBAC, `std/kit` + `std/file`, `std/date` + `std/math`, `std/time` + `std/ref`, `std/gpu` + `std/task`, and `std/shell` + `std/part`.
 - [CLI & rt.toml](https://rtplus.dev/cli): All 17 `rtplus` commands and `rt.toml` configuration reference.
 - [Community & Sponsors](https://rtplus.dev/comunidad): Sponsorship tiers, contributor areas, public roadmap, and `hello@rtplus.dev`.

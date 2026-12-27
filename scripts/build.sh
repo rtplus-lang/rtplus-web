@@ -9,9 +9,11 @@ rm -rf dist
 
 echo "==> 2. Verificación estricta de tipos y CSS..."
 rtplus check --strict src/main.rt
+rtplus check --strict src/modules/examples_app.rt
 
 echo "==> 3. Ejecutando pruebas automatizadas..."
 rtplus test src/main.rt
+rtplus test src/modules/examples_app.rt
 
 echo "==> 4. Compilando build release con precompresión gzip..."
 rtplus build --release --gzip
@@ -63,6 +65,14 @@ for req in \
   "dist/main.mjs" \
   "dist/main.start.js" \
   "dist/logo/icono.svg" \
+  "dist/fonts/inter-latin.woff2" \
+  "dist/fonts/jetbrains-mono-latin.woff2" \
+  "dist/editors/rtplus.vsix" \
+  "dist/editors/rt-mode.el" \
+  "dist/chunks/rt-shell.mjs" \
+  "dist/chunks/manifest.json" \
+  "dist/chunks/examples.wasm" \
+  "dist/chunks/examples.mjs" \
   "dist/sitemap.xml" \
   "dist/robots.txt" \
   "dist/llms.txt" \

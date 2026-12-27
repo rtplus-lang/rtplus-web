@@ -1,6 +1,7 @@
 module ui_shared
 
 import "std/kit"
+import "std/text"
 import "std/ui"
 import "@/i18n_data.rt"
 import "@/model.rt"
@@ -65,6 +66,26 @@ pub fn code_panel(title: str, badge: str, code: str, lang: Lang, on_copy: fn()) 
     ])
 }
 
+pub fn rich_leaf(tag: str, cls: str, text: str) -> VNode {
+    let parts = str_split(text, "`")
+    if len(parts) <= 1 or (len(parts) % 2) == 0 {
+        ui_leaf(tag, cls, text)
+    } else {
+        let mut children: [VNode] = []
+        for i in 0..len(parts) {
+            let seg = parts[i]
+            if seg != "" {
+                if (i % 2) == 1 {
+                    push(children, ui_leaf("code", "site-inline-code", seg))
+                } else {
+                    push(children, ui_leaf("span", "", seg))
+                }
+            }
+        }
+        ui_el(tag, cls, children)
+    }
+}
+
 fn with_click(node: VNode, cb: fn()) -> VNode {
     VNode { ..node, on_click: Some(cb) }
 }
@@ -115,7 +136,7 @@ pub fn layout_shell(m: Model, send: fn(Msg), content: VNode) -> VNode {
 
     let brand_link = VNode {
         ..ui_link("site-brand", "/", "", || send(Msg::Go("/"))),
-        attrs: [ui_attr("href", "/"), ui_aria("label", "RT+ Inicio")],
+        attrs: [ui_attr("href", "/"), ui_aria("label", pick_text(lang, "RT+ Inicio", "RT+ Home"))],
         children: [
             kit_html_leaf("img", "site-logo", [
                 kit_attr("src", logo_src(m.theme, lang)),
@@ -213,7 +234,7 @@ pub fn layout_shell(m: Model, send: fn(Msg), content: VNode) -> VNode {
                     ui_el("div", "", [
                         ui_leaf("h3", "site-footer-title", pick_text(lang, "Documentación", "Documentation")),
                         ui_el("ul", "site-footer-list", [
-                            ui_el("li", "", [ui_link("", "/docs/inicio", pick_text(lang, "Instalación R2", "R2 Install"), || send(Msg::Go("/docs/inicio")))]),
+                            ui_el("li", "", [ui_link("", "/docs/inicio", pick_text(lang, "Instalación rápida", "Quick install"), || send(Msg::Go("/docs/inicio")))]),
                             ui_el("li", "", [ui_link("", "/docs/lenguaje", pick_text(lang, "Sintaxis y tipos", "Syntax & types"), || send(Msg::Go("/docs/lenguaje")))]),
                             ui_el("li", "", [ui_link("", "/docs/arquitectura", pick_text(lang, "Arquitectura MVU", "MVU Architecture"), || send(Msg::Go("/docs/arquitectura")))]),
                             ui_el("li", "", [ui_link("", "/docs/seguridad", pick_text(lang, "Seguridad CSP", "CSP Security"), || send(Msg::Go("/docs/seguridad")))]),

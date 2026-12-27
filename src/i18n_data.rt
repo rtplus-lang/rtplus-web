@@ -64,8 +64,8 @@ pub fn page_meta_desc(page: Page, lang: Lang) -> str {
         ),
         Page::Docs(_) => pick_text(
             lang,
-            "Documentación técnica de RT+: instalación desde R2, tipos, arquitectura MVU, seguridad CSP y despliegue en Cloudflare Pages.",
-            "Technical documentation for RT+: R2 installer, static types, MVU architecture, strict CSP security, and Cloudflare Pages deployment.",
+            "Documentación técnica de RT+: instalación oficial, tipos, arquitectura MVU, seguridad CSP y despliegue en Cloudflare Pages.",
+            "Technical documentation for RT+: official installer, static types, MVU architecture, strict CSP security, and Cloudflare Pages deployment.",
         ),
         Page::Stdlib => pick_text(
             lang,
@@ -74,8 +74,8 @@ pub fn page_meta_desc(page: Page, lang: Lang) -> str {
         ),
         Page::Examples => pick_text(
             lang,
-            "Prueba en vivo 4 aplicaciones reales compiladas de RT+ a WebAssembly en tu navegador.",
-            "Try 4 real applications compiled from RT+ to WebAssembly live in your browser.",
+            "Prueba en vivo 11 aplicaciones reales compiladas de RT+ a WebAssembly en tu navegador.",
+            "Try 11 real applications compiled from RT+ to WebAssembly live in your browser.",
         ),
         Page::Cli => pick_text(
             lang,

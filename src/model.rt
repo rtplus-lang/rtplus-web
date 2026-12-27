@@ -1,6 +1,5 @@
 module model
 
-import "std/form"
 import "std/router"
 import "std/table"
 import "std/text"
@@ -39,57 +38,6 @@ pub enum HeroTab {
     Security,
 }
 
-pub enum ExampleTab {
-    Tasks,
-    Finance,
-    FormDemo,
-    BenchTable,
-    CanvasDemo,
-    AuthDemo,
-}
-
-pub struct DemoTask {
-    id: int,
-    text: str,
-    priority: str,
-    done: bool,
-}
-
-pub struct TasksDemo {
-    draft: str,
-    priority_draft: str,
-    next_id: int,
-    filter: str,
-    items: [DemoTask],
-}
-
-pub struct InvoiceLine {
-    id: int,
-    desc: str,
-    unit: str,
-    qty: int,
-}
-
-pub struct FinanceDemo {
-    discount_pct: str,
-    tax_pct: str,
-    currency: str,
-    line_desc: str,
-    line_unit: str,
-    line_qty: int,
-    next_line_id: int,
-    lines: [InvoiceLine],
-}
-
-pub struct BenchRow {
-    id: str,
-    name_es: str,
-    name_en: str,
-    wasm_bytes: int,
-    mjs_bytes: int,
-    target: str,
-}
-
 pub struct Model {
     path: str,
     lang: Lang,
@@ -104,14 +52,8 @@ pub struct Model {
     stdlib_cat: str,
     stdlib_table: TableState,
     stdlib_selected: str,
-    example_tab: ExampleTab,
-    tasks: TasksDemo,
-    finance: FinanceDemo,
-    contact_form: Form,
-    form_submitted: str,
-    bench_table: TableState,
-    canvas_mode: str,
-    auth_role: str,
+    examples_ready: bool,
+    examples_error: bool,
     cli_cat: str,
     cli_selected: str,
 }
@@ -133,29 +75,8 @@ pub enum Msg {
     StdlibCat(str),
     StdlibTable(TableMsg),
     StdlibPick(str),
-    SetExampleTab(ExampleTab),
-    TaskDraft(str),
-    TaskPriority(str),
-    TaskAdd,
-    TaskToggle(int),
-    TaskDelete(int),
-    TaskFilter(str),
-    TaskClearDone,
-    FinDiscount(str),
-    FinTax(str),
-    FinCurrency(str),
-    FinLineDesc(str),
-    FinLineUnit(str),
-    FinLineQty(int),
-    FinAddLine,
-    FinDelLine(int),
-    FinExportCsv,
-    DemoFormMsg(FormMsg),
-    DemoFormSubmit,
-    BenchTable(TableMsg),
-    BenchExportCsv,
-    CanvasMode(str),
-    AuthRole(str),
+    ExamplesReady(bool),
+    ShellNotice(str),
     CliCat(str),
     CliPick(str),
 }

@@ -1,13 +1,12 @@
 module app
 
 import clipboard.copy_text(text: str, on_done: fn(bool))
+import shell_loader.mount_examples(session: str, on_notice: fn(str), on_ready: fn(bool))
+import shell_loader.sync_shell_session(session: str)
+import shell_loader.unmount_examples()
 import "std/app"
-import "std/canvas"
-import "std/csv"
 import "std/dom"
-import "std/form"
 import "std/i18n"
-import "std/json"
 import "std/kit"
 import "std/list"
 import "std/router"
@@ -25,75 +24,12 @@ import "@/pages/home.rt"
 import "@/pages/stdlib.rt"
 import "@/components/ui_shared.rt"
 
-fn empty_demo_form() -> Form {
-    form_new("demo-form", [
-        form_field("nombre", ""),
-        form_field("correo", ""),
-        form_field("pais", ""),
-        form_field("equipo", ""),
-    ])
-}
-
-fn initial_tasks(lang: Lang) -> TasksDemo {
-    TasksDemo {
-        draft: "",
-        priority_draft: "alta",
-        next_id: 4,
-        filter: "all",
-        items: [
-            DemoTask {
-                id: 1,
-                text: pick_text(lang, "Compilar frontend a WebAssembly (wasm-gc)", "Compile frontend to WebAssembly (wasm-gc)"),
-                priority: "alta",
-                done: true,
-            },
-            DemoTask {
-                id: 2,
-                text: pick_text(lang, "Publicar en Cloudflare Pages con CSP estricta", "Deploy to Cloudflare Pages with strict CSP"),
-                priority: "media",
-                done: false,
-            },
-            DemoTask {
-                id: 3,
-                text: pick_text(lang, "Revisar bundle con rtplus stats", "Inspect bundle with rtplus stats"),
-                priority: "baja",
-                done: false,
-            },
-        ],
-    }
-}
-
-fn initial_finance(lang: Lang) -> FinanceDemo {
-    FinanceDemo {
-        discount_pct: "5.00",
-        tax_pct: "16.00",
-        currency: "MXN",
-        line_desc: "",
-        line_unit: "95.00",
-        line_qty: 1,
-        next_line_id: 3,
-        lines: [
-            InvoiceLine {
-                id: 1,
-                desc: pick_text(lang, "Licencia RT+ Enterprise", "RT+ Enterprise License"),
-                unit: "125.50",
-                qty: 2,
-            },
-            InvoiceLine {
-                id: 2,
-                desc: pick_text(lang, "Soporte Cloudflare Pages", "Cloudflare Pages Setup"),
-                unit: "49.00",
-                qty: 1,
-            },
-        ],
-    }
-}
-
 fn update(m: Model, msg: Msg) -> Model {
     match msg {
         Msg::Go(raw) | Msg::PopRoute(raw) => {
             let p = normalize_path(raw)
-            Model { ..m, path: p, menu_open: false, notice: "" }
+            let is_ex = parse_page(p) == Page::Examples
+            Model { ..m, path: p, menu_open: false, notice: "", examples_ready: if is_ex { m.examples_ready } else { false }, examples_error: false }
         },
         Msg::SetLang(new_lang) => {
             let msg_txt = pick_text(new_lang, "Idioma cambiado a Español", "Language switched to English")
@@ -133,114 +69,8 @@ fn update(m: Model, msg: Msg) -> Model {
         },
         Msg::StdlibTable(tmsg) => Model { ..m, stdlib_table: table_update(m.stdlib_table, tmsg) },
         Msg::StdlibPick(name) => Model { ..m, stdlib_selected: name },
-        Msg::SetExampleTab(t) => Model { ..m, example_tab: t, notice: "" },
-        Msg::TaskDraft(s) => Model { ..m, tasks: TasksDemo { ..m.tasks, draft: s } },
-        Msg::TaskPriority(p) => Model { ..m, tasks: TasksDemo { ..m.tasks, priority_draft: p } },
-        Msg::TaskAdd => {
-            let txt = str_trim(m.tasks.draft)
-            if txt == "" {
-                m
-            } else {
-                let item = DemoTask { id: m.tasks.next_id, text: txt, priority: m.tasks.priority_draft, done: false }
-                Model {
-                    ..m,
-                    tasks: TasksDemo {
-                        ..m.tasks,
-                        draft: "",
-                        next_id: m.tasks.next_id + 1,
-                        items: list_add(m.tasks.items, item),
-                    },
-                }
-            }
-        },
-        Msg::TaskToggle(id) => Model {
-            ..m,
-            tasks: TasksDemo {
-                ..m.tasks,
-                items: list_map(m.tasks.items, |t| if t.id == id { DemoTask { ..t, done: not t.done } } else { t }),
-            },
-        },
-        Msg::TaskDelete(id) => Model {
-            ..m,
-            tasks: TasksDemo {
-                ..m.tasks,
-                items: list_filter(m.tasks.items, |t| t.id != id),
-            },
-        },
-        Msg::TaskFilter(f) => Model { ..m, tasks: TasksDemo { ..m.tasks, filter: f } },
-        Msg::TaskClearDone => Model {
-            ..m,
-            tasks: TasksDemo {
-                ..m.tasks,
-                items: list_filter(m.tasks.items, |t| not t.done),
-            },
-        },
-        Msg::FinDiscount(v) => Model { ..m, finance: FinanceDemo { ..m.finance, discount_pct: v } },
-        Msg::FinTax(v) => Model { ..m, finance: FinanceDemo { ..m.finance, tax_pct: v } },
-        Msg::FinCurrency(c) => Model { ..m, finance: FinanceDemo { ..m.finance, currency: c } },
-        Msg::FinLineDesc(s) => Model { ..m, finance: FinanceDemo { ..m.finance, line_desc: s } },
-        Msg::FinLineUnit(s) => Model { ..m, finance: FinanceDemo { ..m.finance, line_unit: s } },
-        Msg::FinLineQty(q) => Model { ..m, finance: FinanceDemo { ..m.finance, line_qty: q } },
-        Msg::FinAddLine => {
-            let d = str_trim(m.finance.line_desc)
-            if d == "" {
-                m
-            } else {
-                let ln = InvoiceLine {
-                    id: m.finance.next_line_id,
-                    desc: d,
-                    unit: if str_trim(m.finance.line_unit) == "" { "10.00" } else { m.finance.line_unit },
-                    qty: m.finance.line_qty,
-                }
-                Model {
-                    ..m,
-                    finance: FinanceDemo {
-                        ..m.finance,
-                        line_desc: "",
-                        line_qty: 1,
-                        next_line_id: m.finance.next_line_id + 1,
-                        lines: list_add(m.finance.lines, ln),
-                    },
-                }
-            }
-        },
-        Msg::FinDelLine(id) => Model {
-            ..m,
-            finance: FinanceDemo {
-                ..m.finance,
-                lines: list_filter(m.finance.lines, |ln| ln.id != id),
-            },
-        },
-        Msg::FinExportCsv => Model {
-            ..m,
-            notice: pick_text(m.lang, "Archivo cotizacion.csv generado", "Generated cotizacion.csv file"),
-        },
-        Msg::DemoFormMsg(fmsg) => Model {
-            ..m,
-            contact_form: form_update(m.contact_form, demo_form_rules(m.lang), fmsg),
-            form_submitted: "",
-        },
-        Msg::DemoFormSubmit => {
-            let f2 = form_submit(m.contact_form, demo_form_rules(m.lang))
-            if f2.sending {
-                let payload = json_stringify(Json::Obj([
-                    json_entry("nombre", Json::Str(str_trim(form_value(f2, "nombre")))),
-                    json_entry("correo", Json::Str(str_trim(form_value(f2, "correo")))),
-                    json_entry("pais", Json::Str(form_value(f2, "pais"))),
-                    json_entry("equipo", Json::Str(form_value(f2, "equipo"))),
-                ]))
-                Model { ..m, contact_form: empty_demo_form(), form_submitted: payload }
-            } else {
-                Model { ..m, contact_form: f2, form_submitted: "" }
-            }
-        },
-        Msg::BenchTable(tmsg) => Model { ..m, bench_table: table_update(m.bench_table, tmsg) },
-        Msg::BenchExportCsv => Model {
-            ..m,
-            notice: pick_text(m.lang, "Archivo benchmarks.csv generado", "Generated benchmarks.csv file"),
-        },
-        Msg::CanvasMode(mode) => Model { ..m, canvas_mode: mode },
-        Msg::AuthRole(role) => Model { ..m, auth_role: role },
+        Msg::ExamplesReady(ok) => Model { ..m, examples_ready: ok, examples_error: not ok },
+        Msg::ShellNotice(txt) => Model { ..m, notice: txt },
         Msg::CliCat(cat) => Model { ..m, cli_cat: cat },
         Msg::CliPick(name) => Model { ..m, cli_selected: name },
     }
@@ -258,34 +88,6 @@ fn view(m: Model, send: fn(Msg)) -> VNode {
         Page::NotFound(bad) => view_not_found(m, bad, send),
     }
     layout_shell(m, send, body)
-}
-
-fn draw_bench_canvas(m: Model) {
-    let ctx = canvas_get("#bench-canvas")
-    if ctx == 0 {
-        return
-    }
-    canvas_clear(ctx, 560, 260)
-    canvas_fill_style(ctx, "#060a14")
-    canvas_fill_rect(ctx, 0, 0, 560, 260)
-
-    let gzip = m.canvas_mode == "gzip"
-    let labels = ["Counter std/app", "Tasks MVU", "Gastos App", "rtplus.dev", "SPA JS Tipica"]
-    let vals = if gzip { [5, 7, 31, 82, 240] } else { [12, 15, 69, 182, 620] }
-    let colors = ["#5AA2FF", "#5AA2FF", "#0069FC", "#4ADE80", "#F59E0B"]
-
-    canvas_stroke_line(ctx, 145, 22, 145, 236, 1)
-    for i in 0..5 {
-        let y = 30 + i * 42
-        let w = (vals[i] * 330) / 620
-        let bar_w = if w < 6 { 6 } else { w }
-        canvas_fill_style(ctx, "#BBD8FF")
-        canvas_fill_text(ctx, labels[i], 14, y + 18)
-        canvas_fill_style(ctx, colors[i])
-        canvas_fill_rect(ctx, 155, y, bar_w, 24)
-        canvas_fill_style(ctx, "#E8EEF8")
-        canvas_fill_text(ctx, "${vals[i]} KB", 163 + bar_w, y + 18)
-    }
 }
 
 fn apply_seo(m: Model) {
@@ -308,12 +110,8 @@ fn theme_str(t: ThemeMode) -> str {
     }
 }
 
-fn export_bench_csv() {
-    let mut rows: [[str]] = [["Proyecto", "WASM_Bytes", "MJS_Bytes", "Target"]]
-    for r in bench_rows() {
-        push(rows, [r.name_es, "${r.wasm_bytes}", "${r.mjs_bytes}", r.target])
-    }
-    csv_save("benchmarks.csv", rows, ",")
+fn shell_session_str(m: Model) -> str {
+    lang_code(m.lang) + "|" + theme_str(m.theme)
 }
 
 fn effect(m: Model, msg: Msg, send: fn(Msg)) {
@@ -322,15 +120,19 @@ fn effect(m: Model, msg: Msg, send: fn(Msg)) {
             router_push(m.path)
             apply_seo(m)
             dom_focus("titulo")
-            if parse_page(m.path) == Page::Examples and m.example_tab == ExampleTab::CanvasDemo {
-                draw_bench_canvas(m)
+            if parse_page(m.path) == Page::Examples {
+                mount_examples(shell_session_str(m), |txt| send(Msg::ShellNotice(txt)), |ok| send(Msg::ExamplesReady(ok)))
+            } else {
+                unmount_examples()
             }
         },
         Msg::PopRoute(_) => {
             apply_seo(m)
             dom_focus("titulo")
-            if parse_page(m.path) == Page::Examples and m.example_tab == ExampleTab::CanvasDemo {
-                draw_bench_canvas(m)
+            if parse_page(m.path) == Page::Examples {
+                mount_examples(shell_session_str(m), |txt| send(Msg::ShellNotice(txt)), |ok| send(Msg::ExamplesReady(ok)))
+            } else {
+                unmount_examples()
             }
         },
         Msg::SetLang(l) => {
@@ -338,20 +140,15 @@ fn effect(m: Model, msg: Msg, send: fn(Msg)) {
             lang_use(code)
             storage_set("rtplus-lang", code)
             apply_seo(m)
+            sync_shell_session(shell_session_str(m))
         },
         Msg::ToggleTheme => {
             let th = theme_str(m.theme)
             kit_theme(th)
             storage_set("rtplus-theme", th)
+            sync_shell_session(shell_session_str(m))
         },
         Msg::CopyText(txt) => copy_text(txt, |ok| send(Msg::Copied(ok))),
-        Msg::SetExampleTab(ExampleTab::CanvasDemo) | Msg::CanvasMode(_) => draw_bench_canvas(m),
-        Msg::FinExportCsv => csv_save("cotizacion.csv", finance_csv_rows(m), ","),
-        Msg::BenchExportCsv => export_bench_csv(),
-        Msg::DemoFormSubmit => match form_first_error(m.contact_form) {
-            Some(id) => dom_focus(id),
-            None => {},
-        },
         _ => {},
     }
 }
@@ -393,14 +190,8 @@ export fn init() {
         stdlib_cat: "all",
         stdlib_table: table_state("name", false, 12),
         stdlib_selected: "std/app",
-        example_tab: ExampleTab::Tasks,
-        tasks: initial_tasks(lang),
-        finance: initial_finance(lang),
-        contact_form: empty_demo_form(),
-        form_submitted: "",
-        bench_table: table_state("wasm", false, 10),
-        canvas_mode: "raw",
-        auth_role: "operator",
+        examples_ready: false,
+        examples_error: false,
         cli_cat: "all",
         cli_selected: "new",
     }
@@ -410,6 +201,9 @@ export fn init() {
     dom_set_text("app", "")
     let send = app_run_fx("#app", initial, update, view, effect)
     router_on_popstate(|p| send(Msg::PopRoute(p)))
+    if parse_page(path) == Page::Examples {
+        mount_examples(shell_session_str(initial), |txt| send(Msg::ShellNotice(txt)), |ok| send(Msg::ExamplesReady(ok)))
+    }
 }
 
 // ============================================================================
@@ -499,41 +293,10 @@ test "explorador stdlib filtra y maneja estado vacio" {
     assert(str_contains(test_text(".site-stdlib-table-box"), "Ningún módulo coincide"), "muestra estado vacío")
 }
 
-test "demos wasm enriquecidas: tareas, decimal+csv, form, tabla, canvas y rbac" {
+test "ruta ejemplos monta contenedor std/shell" {
     storage_set("rtplus-lang", "es")
     test_go("/ejemplos")
     init()
-
-    // 1. Tareas MVU: añadir y limpiar hechas
-    test_type(".demo-task-input", "Verificar wasm-gc")
-    test_click("Añadir")
-    assert(test_count(".site-demo-item") == 4, "añade nueva tarea MVU")
-    test_click("Limpiar hechas")
-    assert(test_count(".site-demo-item") == 3, "limpia tarea completada")
-
-    // 2. Cotizador Decimal + CSV
-    test_click("Decimal + CSV")
-    assert(str_contains(test_text(".site-calc-total-val"), "330.60"), "total exacto multilínea con descuento 5% e IVA 16%")
-    test_click("Exportar CSV")
-    assert(str_contains(test_saved_file(), "cotizacion.csv"), "exporta cotizacion.csv")
-
-    // 3. Formulario + Combo
-    test_click("Form + Combo")
-    test_click("Validar y generar JSON")
-    assert(str_contains(test_text("#demo-form-nombre-error"), "Escribe tu nombre"), "valida campo obligatorio")
-
-    // 4. Tabla Benchmarks + CSV
-    test_click("Tabla + Selección")
-    test_click("Descargar CSV")
-    assert(str_contains(test_saved_file(), "benchmarks.csv"), "exporta benchmarks.csv")
-
-    // 5. Gráfica Canvas
-    test_click("Gráfica Canvas")
-    assert(test_count("#bench-canvas") == 1, "monta lienzo canvas")
-
-    // 6. RBAC Auth
-    test_click("RBAC Auth")
-    assert(str_contains(test_text(".site-rbac-grid"), "Permitido"), "operador tiene permisos")
-    test_click("Admin (*)")
-    assert(not str_contains(test_text(".site-rbac-grid"), "Bloqueado"), "admin tiene acceso total")
+    assert(str_contains(test_text("h1"), "Ejemplos interactivos"), "titulo ejemplos")
+    assert(test_count("#examples-mount") == 1, "contenedor std/shell presente")
 }

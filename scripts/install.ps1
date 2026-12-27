@@ -37,7 +37,7 @@ try {
         Invoke-WebRequest -Uri $ArchiveUrl -OutFile $ArchivePath -UseBasicParsing
         Invoke-WebRequest -Uri $SumsUrl -OutFile $SumsPath -UseBasicParsing
     } catch {
-        throw "El binario nativo de Windows ($Archive) aún no está disponible en R2. Usa WSL (`curl -fsSL $BaseUrl/install.sh | sh`) o compila con `cargo install --path .`."
+        throw "El binario nativo de Windows ($Archive) aún no está disponible en $BaseUrl. Usa WSL (`curl -fsSL $BaseUrl/install.sh | sh`) o compila con `cargo install --path .`."
     }
 
     $ExpectedLine = Get-Content $SumsPath | Where-Object { $_ -match [regex]::Escape($Archive) } | Select-Object -First 1

@@ -66,7 +66,7 @@ pub fn view_docs(m: Model, slug: str, send: fn(Msg)) -> VNode {
             let code_txt = b.code
             ui_el("section", "site-doc-block", [
                 ui_leaf("h2", "site-card-title", heading),
-                ui_leaf("p", "site-card-body", body),
+                rich_leaf("p", "site-card-body", body),
                 code_panel(b.code_title, "RT+", code_txt, lang, || send(Msg::CopyText(code_txt))),
             ])
         })

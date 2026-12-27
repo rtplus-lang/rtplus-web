@@ -24,6 +24,17 @@ theme = "dark"
 
 [security]
 csp = "strict"
+csp_add = "worker-src 'self' blob:"
 
 [js]
 clipboard = "js/clipboard.js"
+shell_loader = "js/shell_loader.js"
+
+[shell]
+entry = "src/main.rt"
+events = ["notice:show"]
+
+[[modules]]
+name = "examples"
+entry = "src/modules/examples_app.rt"
+route = "/ejemplos"
