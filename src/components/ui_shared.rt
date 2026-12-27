@@ -263,6 +263,11 @@ pub fn layout_shell(m: Model, send: fn(Msg), content: VNode) -> VNode {
                                     ui_leaf("span", "", "GitHub · rtplus-lang"),
                                 ]),
                             ]),
+                            ui_el("li", "", [
+                                ui_el_attrs("a", "", [ui_attr("href", KOFI_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
+                                    ui_leaf("span", "", pick_text(lang, "Ko-fi · Apoyar RT+", "Ko-fi · Support RT+")),
+                                ]),
+                            ]),
                             ui_el("li", "", [ui_leaf("span", "", "LSP: VS Code · Zed · Emacs")]),
                             ui_el("li", "", [ui_leaf("span", "", "Apache-2.0 / MIT")]),
                             ui_el("li", "", [

@@ -6,13 +6,30 @@ import "@/i18n_data.rt"
 import "@/model.rt"
 import "@/components/ui_shared.rt"
 
-fn tier_card(name: str, price: str, summary: str, perks: [str], lang: Lang, send: fn(Msg), highlighted: bool) -> VNode {
+fn tier_card(name: str, price: str, summary: str, perks: [str], lang: Lang, send: fn(Msg), highlighted: bool, corporate: bool) -> VNode {
     let cls = if highlighted { "site-pillar-card" } else { "site-feature-card" }
     let items = [
         ui_el("li", "", [ui_leaf("span", "", perks[0])]),
         ui_el("li", "", [ui_leaf("span", "", perks[1])]),
         ui_el("li", "", [ui_leaf("span", "", perks[2])]),
     ]
+    let actions = if corporate {
+        [
+            ui_el_attrs("a", "site-cta-secondary", [ui_attr("href", KOFI_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
+                ui_leaf("span", "", pick_text(lang, "Apoyar en Ko-fi", "Support on Ko-fi")),
+            ]),
+            ui_el_attrs("a", "site-cta-secondary", [ui_attr("href", "mailto:${CONTACT_EMAIL}?subject=Sponsor%20RT%2B%20(${name})")], [
+                ui_leaf("span", "", pick_text(lang, "Solicitar factura", "Request invoice")),
+            ]),
+        ]
+    } else {
+        [
+            ui_el_attrs("a", "site-cta-primary", [ui_attr("href", KOFI_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
+                ui_leaf("span", "", pick_text(lang, "Apoyar en Ko-fi", "Support on Ko-fi")),
+            ]),
+            kit_button(Kind::Plain, pick_text(lang, "Copiar correo", "Copy email"), || send(Msg::CopyText(CONTACT_EMAIL))),
+        ]
+    }
     ui_el("article", cls, [
         ui_el("div", "site-stage-bar", [
             ui_leaf("h3", "site-card-title", name),
@@ -20,12 +37,7 @@ fn tier_card(name: str, price: str, summary: str, perks: [str], lang: Lang, send
         ]),
         ui_leaf("p", "site-card-body", summary),
         ui_el("ul", "site-footer-list", items),
-        ui_el("div", "site-btn-row", [
-            ui_el_attrs("a", "site-cta-secondary", [ui_attr("href", "mailto:${CONTACT_EMAIL}?subject=Sponsor%20RT%2B%20(${name})")], [
-                ui_leaf("span", "", pick_text(lang, "Patrocinar", "Sponsor")),
-            ]),
-            kit_button(Kind::Plain, pick_text(lang, "Copiar correo", "Copy email"), || send(Msg::CopyText(CONTACT_EMAIL))),
-        ]),
+        ui_el("div", "site-btn-row", actions),
     ])
 }
 
@@ -71,12 +83,13 @@ pub fn view_community(m: Model, send: fn(Msg)) -> VNode {
                     "$5 USD / mes",
                     pick_text(lang, "Respaldo inicial al lenguaje y a la comunidad abierta.", "Foundational backing for the language and open community."),
                     [
-                        pick_text(lang, "Insignia oficial de Sponsor en GitHub y comunidad.", "Official Sponsor badge on GitHub and community."),
+                        pick_text(lang, "Reconocimiento oficial de Sponsor en la comunidad y notas de versión.", "Official Sponsor credit in the community and release notes."),
                         pick_text(lang, "Mención de agradecimiento en CONTRIBUTORS.md.", "Thank-you credit in CONTRIBUTORS.md."),
                         pick_text(lang, "Apoyo directo a la infraestructura abierta.", "Direct support for open infrastructure."),
                     ],
                     lang,
                     send,
+                    false,
                     false,
                 ),
                 tier_card(
@@ -91,6 +104,7 @@ pub fn view_community(m: Model, send: fn(Msg)) -> VNode {
                     lang,
                     send,
                     false,
+                    false,
                 ),
                 tier_card(
                     "Sustainer",
@@ -104,6 +118,7 @@ pub fn view_community(m: Model, send: fn(Msg)) -> VNode {
                     lang,
                     send,
                     true,
+                    false,
                 ),
             ]),
         ]),
@@ -131,6 +146,7 @@ pub fn view_community(m: Model, send: fn(Msg)) -> VNode {
                     lang,
                     send,
                     false,
+                    true,
                 ),
                 tier_card(
                     pick_text(lang, "Plata", "Silver"),
@@ -144,6 +160,7 @@ pub fn view_community(m: Model, send: fn(Msg)) -> VNode {
                     lang,
                     send,
                     false,
+                    true,
                 ),
                 tier_card(
                     pick_text(lang, "Oro", "Gold"),
@@ -156,6 +173,7 @@ pub fn view_community(m: Model, send: fn(Msg)) -> VNode {
                     ],
                     lang,
                     send,
+                    true,
                     true,
                 ),
             ]),
@@ -207,7 +225,10 @@ pub fn view_community(m: Model, send: fn(Msg)) -> VNode {
                     )),
                 ]),
                 ui_el("div", "site-btn-row", [
-                    ui_el_attrs("a", "site-cta-primary", [ui_attr("href", "mailto:${CONTACT_EMAIL}?subject=RT%2B%20Colaboracion%20o%20Patrocinio")], [
+                    ui_el_attrs("a", "site-cta-primary", [ui_attr("href", KOFI_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
+                        ui_leaf("span", "", pick_text(lang, "Apoyar en Ko-fi", "Support on Ko-fi")),
+                    ]),
+                    ui_el_attrs("a", "site-cta-secondary", [ui_attr("href", "mailto:${CONTACT_EMAIL}?subject=RT%2B%20Colaboracion%20o%20Patrocinio")], [
                         ui_leaf("span", "", pick_text(lang, "Escribir a ${CONTACT_EMAIL}", "Email ${CONTACT_EMAIL}")),
                     ]),
                     ui_el_attrs("a", "site-cta-secondary", [ui_attr("href", GITHUB_ORG_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
