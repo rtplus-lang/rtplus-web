@@ -15,7 +15,7 @@ fn tier_card(name: str, price: str, summary: str, perks: [str], lang: Lang, send
     ]
     let actions = if corporate {
         [
-            ui_el_attrs("a", "site-cta-secondary", [ui_attr("href", KOFI_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
+            ui_el_attrs("a", "site-cta-secondary", [ui_attr("href", KOFI_TIERS_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
                 ui_leaf("span", "", pick_text(lang, "Apoyar en Ko-fi", "Support on Ko-fi")),
             ]),
             ui_el_attrs("a", "site-cta-secondary", [ui_attr("href", "mailto:${CONTACT_EMAIL}?subject=Sponsor%20RT%2B%20(${name})")], [
@@ -24,7 +24,7 @@ fn tier_card(name: str, price: str, summary: str, perks: [str], lang: Lang, send
         ]
     } else {
         [
-            ui_el_attrs("a", "site-cta-primary", [ui_attr("href", KOFI_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
+            ui_el_attrs("a", "site-cta-primary", [ui_attr("href", KOFI_TIERS_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
                 ui_leaf("span", "", pick_text(lang, "Apoyar en Ko-fi", "Support on Ko-fi")),
             ]),
             kit_button(Kind::Plain, pick_text(lang, "Copiar correo", "Copy email"), || send(Msg::CopyText(CONTACT_EMAIL))),
@@ -80,7 +80,7 @@ pub fn view_community(m: Model, send: fn(Msg)) -> VNode {
             ui_el("div", "site-grid-3", [
                 tier_card(
                     "Supporter",
-                    "$5 USD / mes",
+                    pick_text(lang, "$5 USD / mes", "$5 USD / mo"),
                     pick_text(lang, "Respaldo inicial al lenguaje y a la comunidad abierta.", "Foundational backing for the language and open community."),
                     [
                         pick_text(lang, "Reconocimiento oficial de Sponsor en la comunidad y notas de versión.", "Official Sponsor credit in the community and release notes."),
@@ -94,7 +94,7 @@ pub fn view_community(m: Model, send: fn(Msg)) -> VNode {
                 ),
                 tier_card(
                     "Builder",
-                    "$15 USD / mes",
+                    pick_text(lang, "$15 USD / mes", "$15 USD / mo"),
                     pick_text(lang, "Para quienes construyen con RT+ y quieren participar en su rumbo.", "For builders shipping with RT+ who want a voice in priorities."),
                     [
                         pick_text(lang, "Todo lo incluido en Supporter.", "Everything in Supporter."),
@@ -108,7 +108,7 @@ pub fn view_community(m: Model, send: fn(Msg)) -> VNode {
                 ),
                 tier_card(
                     "Sustainer",
-                    "$50 USD / mes",
+                    pick_text(lang, "$50 USD / mes", "$50 USD / mo"),
                     pick_text(lang, "Impulso sostenido para aceleradores clave del ecosistema.", "Sustained support for core ecosystem accelerators."),
                     [
                         pick_text(lang, "Todo lo incluido en Builder.", "Everything in Builder."),
@@ -136,7 +136,7 @@ pub fn view_community(m: Model, send: fn(Msg)) -> VNode {
             ui_el("div", "site-grid-3", [
                 tier_card(
                     pick_text(lang, "Bronce", "Bronze"),
-                    "$100 USD / mes",
+                    pick_text(lang, "$100 USD / mes", "$100 USD / mo"),
                     pick_text(lang, "Visibilidad de marca y respaldo oficial al proyecto.", "Brand visibility and official project backing."),
                     [
                         pick_text(lang, "Logo y enlace de tu empresa en rtplus.dev/comunidad.", "Company logo and link on rtplus.dev/comunidad."),
@@ -150,7 +150,7 @@ pub fn view_community(m: Model, send: fn(Msg)) -> VNode {
                 ),
                 tier_card(
                     pick_text(lang, "Plata", "Silver"),
-                    "$350 USD / mes",
+                    pick_text(lang, "$350 USD / mes", "$350 USD / mo"),
                     pick_text(lang, "Para equipos en producción que requieren respuesta ágil.", "For production teams requiring fast engineering response."),
                     [
                         pick_text(lang, "Todo lo incluido en Bronce + logo en README.md.", "Everything in Bronze + logo in README.md."),
@@ -164,7 +164,7 @@ pub fn view_community(m: Model, send: fn(Msg)) -> VNode {
                 ),
                 tier_card(
                     pick_text(lang, "Oro", "Gold"),
-                    "$1,000+ USD / mes",
+                    pick_text(lang, "$1,000+ USD / mes", "$1,000+ USD / mo"),
                     pick_text(lang, "Alianza estratégica con influencia directa en WebAssembly.", "Strategic partnership with direct WebAssembly roadmap influence."),
                     [
                         pick_text(lang, "Presencia destacada en la portada de rtplus.dev.", "Featured placement on the rtplus.dev homepage."),

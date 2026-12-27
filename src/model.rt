@@ -11,6 +11,7 @@ pub const SITE_ORIGIN: str = "https://rtplus.dev"
 pub const CONTACT_EMAIL: str = "hello@rtplus.dev"
 pub const GITHUB_ORG_URL: str = "https://github.com/rtplus-lang"
 pub const KOFI_URL: str = "https://ko-fi.com/rfjsoftware"
+pub const KOFI_TIERS_URL: str = "https://ko-fi.com/rfjsoftware/tiers"
 pub const MANUAL_PDF_URL: str = "/manual/Como-programar-en-RT+.pdf"
 
 pub enum Lang {
