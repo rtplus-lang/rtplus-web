@@ -44,12 +44,12 @@ pub fn view_cli(m: Model, send: fn(Msg)) -> VNode {
         }
     })
 
-    let rt_toml_ref = "[package]\nname = \"mi-app\"\nversion = \"0.1.0\"\n\n[build]\nentry = \"src/main.rt\"\nout_dir = \"dist\"\njs = true\ngzip = true\nrelease = true\n\n[check]\nstrict = true\n\n[css]\ntheme = \"dark\"\n\n[security]\ncsp = \"strict\""
+    let rt_toml_ref = "[package]\nname = \"mi-app\"\nversion = \"0.1.1\"\n\n[build]\nentry = \"src/main.rt\"\nout_dir = \"dist\"\njs = true\ngzip = true\nrelease = true\n\n[check]\nstrict = true\n\n[css]\ntheme = \"dark\"\n\n[security]\ncsp = \"strict\""
 
     ui_el("div", "", [
         ui_el("header", "site-page-head", [
             ui_el_attrs("h1", "", [ui_attr("id", "titulo"), ui_attr("tabindex", "-1")], [
-                ui_leaf("span", "", pick_text(lang, "CLI de rtplus 0.1.0 y rt.toml", "rtplus 0.1.0 CLI & rt.toml")),
+                ui_leaf("span", "", pick_text(lang, "CLI de rtplus 0.1.1 y rt.toml", "rtplus 0.1.1 CLI & rt.toml")),
             ]),
             ui_leaf("p", "site-page-lead", pick_text(
                 lang,

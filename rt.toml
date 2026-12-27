@@ -1,7 +1,7 @@
 # Configuración del proyecto oficial rtplus.dev (Cloudflare Pages)
 [package]
 name = "rtplus-web"
-version = "0.1.0"
+version = "0.1.1"
 template = "app"
 
 [build]

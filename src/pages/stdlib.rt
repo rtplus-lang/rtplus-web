@@ -137,8 +137,8 @@ pub fn view_stdlib(m: Model, send: fn(Msg)) -> VNode {
             ]),
             rich_leaf("p", "site-page-lead", pick_text(
                 lang,
-                "Incluida con `rtplus 0.1.0` sin paquetes externos. Esta tabla usa `std/table` compilado a WebAssembly.",
-                "Bundled with `rtplus 0.1.0` with zero external packages. This explorer is powered by `std/table` in WebAssembly.",
+                "Incluida con `rtplus 0.1.1` sin paquetes externos. Esta tabla usa `std/table` compilado a WebAssembly.",
+                "Bundled with `rtplus 0.1.1` with zero external packages. This explorer is powered by `std/table` in WebAssembly.",
             )),
         ]),
         ui_el("div", "site-stdlib-toolbar", [

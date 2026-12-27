@@ -79,8 +79,8 @@ pub fn page_meta_desc(page: Page, lang: Lang) -> str {
         ),
         Page::Cli => pick_text(
             lang,
-            "Referencia completa de los comandos de rtplus 0.1.0, opciones de build y archivo rt.toml.",
-            "Complete reference for rtplus 0.1.0 CLI commands, build flags, and rt.toml configuration.",
+            "Referencia completa de los comandos de rtplus 0.1.1, opciones de build y archivo rt.toml.",
+            "Complete reference for rtplus 0.1.1 CLI commands, build flags, and rt.toml configuration.",
         ),
         Page::Community => pick_text(
             lang,

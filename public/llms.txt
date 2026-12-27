@@ -6,7 +6,7 @@
 - Official installer (Linux/WSL/macOS): `curl -fsSL https://releases.rtplus.dev/install.sh | sh`
 - Official installer (Windows PowerShell): `irm https://releases.rtplus.dev/install.ps1 | iex`
 - From source (Rust 1.97+ & Node.js 22+): `cargo install --path .`
-- Verify: `rtplus --version` (`0.1.0`)
+- Verify: `rtplus --version` (`0.1.1`)
 
 ## IDE Plugins (`rtplus lsp`)
 - VS Code (`.vsix`): `https://rtplus.dev/editors/rtplus.vsix` (`code --install-extension rtplus.vsix`)

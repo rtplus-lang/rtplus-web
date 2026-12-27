@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ACCOUNT_ID="${CLOUDFLARE_ACCOUNT_ID:-7346971262a1d447bd4210e2961aa74b}"
 BUCKET="${RTPLUS_R2_BUCKET:-rtplus-releases}"
-VERSION="${1:-0.1.0}"
+VERSION="${1:-0.1.1}"
 BIN_PATH="${RTPLUS_BIN:-/home/jlhernandez/Proyectos/rtplus/target/release/rtplus}"
 TARGET="x86_64-unknown-linux-gnu"
 ARCHIVE="rtplus-${VERSION}-${TARGET}.tar.gz"

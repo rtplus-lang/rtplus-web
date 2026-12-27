@@ -32,8 +32,8 @@ pub fn doc_sections() -> [DocSection] {
                 DocBlock {
                     heading_es: "Instalación rápida (Linux, WSL y Windows)",
                     heading_en: "Fast install (Linux, WSL & Windows)",
-                    body_es: "El instalador descarga `rtplus 0.1.0` y lo añade a tu PATH (en Windows funciona vía PowerShell con `install.ps1` cuando haya binario `.exe` publicado, o desde WSL con `install.sh`). Para `rtplus test` y `rtplus prerender` se requiere Node.js 22+.",
-                    body_en: "The installer downloads `rtplus 0.1.0` and adds it to your PATH (on Windows it supports PowerShell `install.ps1` once a native `.exe` release is published, or WSL via `install.sh`). Node.js 22+ is required for `rtplus test` and `rtplus prerender`.",
+                    body_es: "El instalador descarga `rtplus 0.1.1` y lo añade a tu PATH (en Windows funciona vía PowerShell con `install.ps1` cuando haya binario `.exe` publicado, o desde WSL con `install.sh`). Para `rtplus test` y `rtplus prerender` se requiere Node.js 22+.",
+                    body_en: "The installer downloads `rtplus 0.1.1` and adds it to your PATH (on Windows it supports PowerShell `install.ps1` once a native `.exe` release is published, or WSL via `install.sh`). Node.js 22+ is required for `rtplus test` and `rtplus prerender`.",
                     code_title: "terminal / powershell — releases.rtplus.dev",
                     code: "# Linux / WSL / macOS:\n${INSTALL_SCRIPT_CMD}\n\n# Windows (PowerShell):\n${INSTALL_WIN_CMD}\n\nrtplus --version",
                 },
