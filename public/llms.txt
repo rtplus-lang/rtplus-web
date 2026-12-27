@@ -3,7 +3,8 @@
 > Statically typed functional frontend language compiling to WebAssembly (`wasm-gc` and linear `wasm`) with built-in MVU UI, forms, tables, decimal math, strict CSP security, and zero npm dependencies. Built by RFJ Software.
 
 ## Installation
-- Official installer (Cloudflare R2): `curl -fsSL https://releases.rtplus.dev/install.sh | sh`
+- Official installer (Linux/WSL/macOS via Cloudflare R2): `curl -fsSL https://releases.rtplus.dev/install.sh | sh`
+- Official installer (Windows PowerShell via Cloudflare R2): `irm https://releases.rtplus.dev/install.ps1 | iex`
 - From source (Rust 1.97+ & Node.js 22+): `cargo install --path .`
 - Verify: `rtplus --version` (`0.1.0`)
 

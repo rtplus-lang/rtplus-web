@@ -187,6 +187,15 @@ pub fn view_home(m: Model, send: fn(Msg)) -> VNode {
 
     let diag_sample = "src/pedidos.rt:14:9: aviso: no se ha leído el `Result` de `api_decode`\n 14 |     let _r = api_decode(resp, pedido_from_json)\n    |         ^^\nnota: usa `match` para manejar `Ok(v)` y `Err(e)`; con `strict = true` este aviso detiene la compilación."
 
+    let install_cmd = if m.install_os == "win" { INSTALL_WIN_CMD } else { INSTALL_SCRIPT_CMD }
+    let os_pill = |key: str, label: str| {
+        let cls = if m.install_os == key { "site-pill site-pill-active" } else { "site-pill" }
+        VNode {
+            ..ui_el_attrs("button", cls, [ui_attr("type", "button")], [ui_leaf("span", "", label)]),
+            on_click: Some(|| send(Msg::SetInstallOs(key))),
+        }
+    }
+
     ui_el("div", "", [
         // 1. Hero
         ui_el("section", "site-hero", [
@@ -213,11 +222,15 @@ pub fn view_home(m: Model, send: fn(Msg)) -> VNode {
                     ui_link("site-cta-secondary", "/ejemplos", pick_text(lang, "Probar demos WASM", "Try live WASM demos"), || send(Msg::Go("/ejemplos"))),
                     ui_link("site-cta-secondary", "/stdlib", pick_text(lang, "Explorar 33 módulos", "Browse 33 modules"), || send(Msg::Go("/stdlib"))),
                 ]),
+                ui_el("div", "site-pill-row", [
+                    os_pill("unix", "Linux / WSL / macOS"),
+                    os_pill("win", "Windows (PowerShell)"),
+                ]),
                 ui_el("div", "site-install-box", [
-                    ui_leaf("pre", "site-install-cmd", INSTALL_SCRIPT_CMD),
+                    ui_leaf("pre", "site-install-cmd", install_cmd),
                     ui_el_attrs("button", "site-btn-copy", [ui_attr("type", "button")], [
                         ui_leaf("span", "", pick_text(lang, "Copiar", "Copy")),
-                    ]) |> with_click_home(|| send(Msg::CopyText(INSTALL_SCRIPT_CMD))),
+                    ]) |> with_click_home(|| send(Msg::CopyText(install_cmd))),
                 ]),
                 ui_leaf("p", "site-install-note", pick_text(
                     lang,

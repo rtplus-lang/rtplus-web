@@ -6,6 +6,7 @@ import "std/table"
 import "std/text"
 
 pub const INSTALL_SCRIPT_CMD: str = "curl -fsSL https://releases.rtplus.dev/install.sh | sh"
+pub const INSTALL_WIN_CMD: str = "irm https://releases.rtplus.dev/install.ps1 | iex"
 pub const RTPLUS_VERSION: str = "0.1.0"
 pub const SITE_ORIGIN: str = "https://rtplus.dev"
 pub const CONTACT_EMAIL: str = "hello@rtplus.dev"
@@ -96,6 +97,7 @@ pub struct Model {
     notice: str,
     hero_tab: HeroTab,
     hero_clicks: int,
+    install_os: str,
     tour_step: str,
     docs_query: str,
     stdlib_cat: str,
@@ -124,6 +126,7 @@ pub enum Msg {
     SetHeroTab(HeroTab),
     HeroInc,
     HeroReset,
+    SetInstallOs(str),
     SetTourStep(str),
     DocsSearch(str),
     StdlibCat(str),

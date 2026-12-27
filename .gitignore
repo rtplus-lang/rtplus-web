@@ -1,6 +1,7 @@
-# Artefactos generados por rtplus build / prerender
+# Artefactos generados por rtplus build / prerender / wrangler
 dist/
 logs/
+.wrangler/
 
 # Sistema y editores
 .DS_Store

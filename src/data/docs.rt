@@ -30,12 +30,12 @@ pub fn doc_sections() -> [DocSection] {
             summary_en: "Install the compiler from Cloudflare R2, set up your LSP editor, and compile your first WebAssembly app.",
             blocks: [
                 DocBlock {
-                    heading_es: "Instalación rápida desde Cloudflare R2",
-                    heading_en: "Fast install from Cloudflare R2",
-                    body_es: "El instalador oficial descarga el binario de rtplus 0.1.0 para tu sistema y lo deja en tu PATH. Para ejecutar pruebas (`rtplus test`) y SSR (`rtplus prerender`) se requiere Node.js 22 o superior.",
-                    body_en: "The official installer downloads the rtplus 0.1.0 binary for your platform and adds it to your PATH. Node.js 22 or newer is required for `rtplus test` and `rtplus prerender`.",
-                    code_title: "terminal — install.sh (Cloudflare R2)",
-                    code: "${INSTALL_SCRIPT_CMD}\nrtplus --version\nnode --version",
+                    heading_es: "Instalación rápida desde Cloudflare R2 (Linux, WSL y Windows)",
+                    heading_en: "Fast install from Cloudflare R2 (Linux, WSL & Windows)",
+                    body_es: "El instalador descarga `rtplus 0.1.0` y lo añade a tu PATH (en Windows funciona tanto nativamente vía PowerShell con `install.ps1` cuando haya binario `.exe` publicado, como desde WSL con `install.sh`). Para `rtplus test` y `rtplus prerender` se requiere Node.js 22+.",
+                    body_en: "The installer downloads `rtplus 0.1.0` and adds it to your PATH (on Windows it supports PowerShell `install.ps1` as well as WSL `install.sh`). Node.js 22+ is required for `rtplus test` and `rtplus prerender`.",
+                    code_title: "terminal / powershell — R2",
+                    code: "# Linux / WSL / macOS:\n${INSTALL_SCRIPT_CMD}\n\n# Windows (PowerShell):\n${INSTALL_WIN_CMD}\n\nrtplus --version",
                 },
                 DocBlock {
                     heading_es: "Crear proyecto y servidor de desarrollo",

@@ -123,6 +123,7 @@ fn update(m: Model, msg: Msg) -> Model {
         Msg::SetHeroTab(t) => Model { ..m, hero_tab: t },
         Msg::HeroInc => Model { ..m, hero_clicks: m.hero_clicks + 1 },
         Msg::HeroReset => Model { ..m, hero_clicks: 0 },
+        Msg::SetInstallOs(os) => Model { ..m, install_os: os },
         Msg::SetTourStep(step) => Model { ..m, tour_step: step },
         Msg::DocsSearch(q) => Model { ..m, docs_query: q },
         Msg::StdlibCat(cat) => Model {
@@ -386,6 +387,7 @@ export fn init() {
         notice: "",
         hero_tab: HeroTab::Counter,
         hero_clicks: 0,
+        install_os: "unix",
         tour_step: "funcs",
         docs_query: "",
         stdlib_cat: "all",
@@ -420,6 +422,9 @@ test "navegacion completa por las 5 secciones" {
     init()
     assert(str_contains(test_text("h1"), "WebAssembly"), "hero en inicio")
     assert(str_contains(test_text(".site-contrib-box"), "hello@rtplus.dev"), "contacto colaboradores visible")
+
+    test_click("Windows (PowerShell)")
+    assert(str_contains(test_text(".site-install-cmd"), "install.ps1"), "muestra comando windows")
 
     test_click("3. Pipeline |>")
     assert(str_contains(test_text("#tour-lenguaje-panel"), "|>"), "tour rápido cambia a pipeline")
