@@ -83,7 +83,7 @@ pub fn view_community(m: Model, send: fn(Msg)) -> VNode {
             ]),
             ui_el("div", "site-grid-3", [
                 tier_card(
-                    pick_text(lang, "Café", "Coffee"),
+                    pick_text(lang, "Un Cafecito", "A Coffee"),
                     pick_text(lang, "$5+ USD · puntual", "$5+ USD · one-time"),
                     pick_text(lang, "Apoyo puntual sin suscripción para el compilador y std/.", "One-time, no-subscription support for the compiler and std/."),
                     [
