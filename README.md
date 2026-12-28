@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://githubusercontent.com" alt="RT+ Logo" width="220" />
+  <img src="https://rtplus.dev/logo/rtplus-claro-en.svg" alt="RT+ Logo" width="220" />
 
   <h3>Official Website for RT+ (<a href="https://rtplus.dev">rtplus.dev</a>)</h3>
 
