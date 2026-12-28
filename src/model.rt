@@ -13,6 +13,9 @@ pub const GITHUB_ORG_URL: str = "https://github.com/rtplus-lang"
 pub const GITHUB_SPONSORS_URL: str = "https://github.com/sponsors/rtplus-lang"
 pub const KOFI_URL: str = "https://ko-fi.com/rtpluslang"
 pub const KOFI_TIERS_URL: str = "https://ko-fi.com/rtpluslang/tiers"
+pub const KOFI_TIER_SUPPORTER_URL: str = "https://ko-fi.com/summary/7db46db6-5640-4635-bdc8-649ce9663c14"
+pub const KOFI_TIER_BUILDER_URL: str = "https://ko-fi.com/summary/ff545afc-62ea-45b5-8c10-391821d21515"
+pub const KOFI_TIER_SPONSOR_URL: str = "https://ko-fi.com/summary/49b4daec-9112-4740-82be-ede2a64a0e5d"
 pub const MANUAL_PDF_URL: str = "/manual/Como-programar-en-RT+.pdf"
 
 pub enum Lang {
