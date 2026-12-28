@@ -709,7 +709,6 @@ pub fn view_home(m: Model, send: fn(Msg)) -> VNode {
                         ui_leaf("span", "", pick_text(lang, "Apoyar en Ko-fi", "Support on Ko-fi")),
                     ]),
                     ui_link("site-cta-secondary", "/comunidad", pick_text(lang, "Sponsors y roadmap", "Sponsors & roadmap"), || send(Msg::Go("/comunidad"))),
-                    kit_button(Kind::Plain, pick_text(lang, "Copiar correo", "Copy email"), || send(Msg::CopyText(CONTACT_EMAIL))),
                 ]),
             ]),
         ]),

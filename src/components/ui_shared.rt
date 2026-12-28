@@ -175,7 +175,7 @@ pub fn layout_shell(m: Model, send: fn(Msg), content: VNode) -> VNode {
                         ui_aria("label", pick_text(lang, "RT+ en GitHub (rtplus-lang)", "RT+ on GitHub (rtplus-lang)")),
                     ], [
                         github_icon_svg(),
-                        ui_leaf("span", "", "GitHub"),
+                        ui_leaf("span", "site-btn-label-desktop", "GitHub"),
                     ]),
                     ui_el_attrs("button", "site-icon-btn", [
                         ui_attr("id", "btn-lang"),

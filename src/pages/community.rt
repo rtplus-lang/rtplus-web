@@ -6,29 +6,33 @@ import "@/i18n_data.rt"
 import "@/model.rt"
 import "@/components/ui_shared.rt"
 
-fn tier_card(name: str, price: str, summary: str, perks: [str], lang: Lang, send: fn(Msg), highlighted: bool, corporate: bool) -> VNode {
+fn tier_card(name: str, price: str, summary: str, perks: [str], kofi_url: str, lang: Lang, highlighted: bool, corporate: bool) -> VNode {
     let cls = if highlighted { "site-pillar-card" } else { "site-feature-card" }
     let items = [
         ui_el("li", "", [ui_leaf("span", "", perks[0])]),
         ui_el("li", "", [ui_leaf("span", "", perks[1])]),
         ui_el("li", "", [ui_leaf("span", "", perks[2])]),
     ]
-    let actions = if corporate {
+    let kofi_btn = ui_el_attrs("a", "site-cta-primary", [ui_attr("href", kofi_url), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
+        ui_leaf("span", "", pick_text(lang, "Apoyar en Ko-fi", "Support on Ko-fi")),
+    ])
+    let action_children = if corporate {
         [
-            ui_el_attrs("a", "site-cta-secondary", [ui_attr("href", KOFI_TIERS_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
-                ui_leaf("span", "", pick_text(lang, "Apoyar en Ko-fi", "Support on Ko-fi")),
-            ]),
-            ui_el_attrs("a", "site-cta-secondary", [ui_attr("href", "mailto:${CONTACT_EMAIL}?subject=Sponsor%20RT%2B%20(${name})")], [
-                ui_leaf("span", "", pick_text(lang, "Solicitar factura", "Request invoice")),
+            kofi_btn,
+            ui_el("p", "site-install-note", [
+                ui_leaf("span", "", pick_text(
+                    lang,
+                    "¿Necesitas factura? Envíanos tu solicitud a ",
+                    "Need an invoice? Send your request to ",
+                )),
+                ui_el_attrs("a", "site-hero-sublink", [ui_attr("href", "mailto:${CONTACT_EMAIL}?subject=Factura%20Sponsor%20RT%2B%20(${name})")], [
+                    ui_leaf("span", "", CONTACT_EMAIL),
+                ]),
+                ui_leaf("span", "", "."),
             ]),
         ]
     } else {
-        [
-            ui_el_attrs("a", "site-cta-primary", [ui_attr("href", KOFI_TIERS_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
-                ui_leaf("span", "", pick_text(lang, "Apoyar en Ko-fi", "Support on Ko-fi")),
-            ]),
-            kit_button(Kind::Plain, pick_text(lang, "Copiar correo", "Copy email"), || send(Msg::CopyText(CONTACT_EMAIL))),
-        ]
+        [kofi_btn]
     }
     ui_el("article", cls, [
         ui_el("div", "site-stage-bar", [
@@ -37,7 +41,7 @@ fn tier_card(name: str, price: str, summary: str, perks: [str], lang: Lang, send
         ]),
         ui_leaf("p", "site-card-body", summary),
         ui_el("ul", "site-footer-list", items),
-        ui_el("div", "site-btn-row", actions),
+        ui_el("div", "site-tier-actions", action_children),
     ])
 }
 
@@ -87,8 +91,8 @@ pub fn view_community(m: Model, send: fn(Msg)) -> VNode {
                         pick_text(lang, "Mención de agradecimiento en CONTRIBUTORS.md.", "Thank-you credit in CONTRIBUTORS.md."),
                         pick_text(lang, "Apoyo directo a la infraestructura abierta.", "Direct support for open infrastructure."),
                     ],
+                    KOFI_TIER_SUPPORTER_URL,
                     lang,
-                    send,
                     false,
                     false,
                 ),
@@ -101,8 +105,8 @@ pub fn view_community(m: Model, send: fn(Msg)) -> VNode {
                         pick_text(lang, "Acceso anticipado a notas técnicas y borradores de RFCs.", "Early access to technical release notes and RFC drafts."),
                         pick_text(lang, "Voto en encuestas trimestrales de prioridad para std/.", "Vote in quarterly std/ library priority polls."),
                     ],
+                    KOFI_TIER_BUILDER_URL,
                     lang,
-                    send,
                     false,
                     false,
                 ),
@@ -115,8 +119,8 @@ pub fn view_community(m: Model, send: fn(Msg)) -> VNode {
                         pick_text(lang, "Mención destacada en rtplus.dev/comunidad.", "Featured credit on rtplus.dev/comunidad."),
                         pick_text(lang, "Prioridad al revisar dudas técnicas o propuestas.", "Priority review on technical questions and proposals."),
                     ],
+                    KOFI_TIER_SUSTAINER_URL,
                     lang,
-                    send,
                     true,
                     false,
                 ),
@@ -143,8 +147,8 @@ pub fn view_community(m: Model, send: fn(Msg)) -> VNode {
                         pick_text(lang, "Reconocimiento en notas de cada versión menor (0.x).", "Credit in every minor release (0.x) notes."),
                         pick_text(lang, "Facturación directa disponible vía RFJ Software.", "Direct invoicing available via RFJ Software."),
                     ],
+                    KOFI_TIER_BRONZE_URL,
                     lang,
-                    send,
                     false,
                     true,
                 ),
@@ -157,8 +161,8 @@ pub fn view_community(m: Model, send: fn(Msg)) -> VNode {
                         pick_text(lang, "Triaje prioritario en issues críticos o regresiones.", "Priority triage on critical issues and regressions."),
                         pick_text(lang, "Sesión técnica trimestral (30 min) con el equipo core.", "Quarterly 30-min sync with the core engineering team."),
                     ],
+                    KOFI_TIER_SILVER_URL,
                     lang,
-                    send,
                     false,
                     true,
                 ),
@@ -171,8 +175,8 @@ pub fn view_community(m: Model, send: fn(Msg)) -> VNode {
                         pick_text(lang, "Influencia directa en la hoja de ruta de std/ y wasm-gc.", "Direct influence on std/ and wasm-gc roadmap."),
                         pick_text(lang, "Canal directo con mantenedores para soporte de arquitectura.", "Direct maintainer channel for architecture support."),
                     ],
+                    KOFI_TIER_GOLD_URL,
                     lang,
-                    send,
                     true,
                     true,
                 ),
@@ -234,7 +238,6 @@ pub fn view_community(m: Model, send: fn(Msg)) -> VNode {
                     ui_el_attrs("a", "site-cta-secondary", [ui_attr("href", GITHUB_ORG_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
                         ui_leaf("span", "", "GitHub (rtplus-lang)"),
                     ]),
-                    kit_button(Kind::Plain, pick_text(lang, "Copiar correo", "Copy email"), || send(Msg::CopyText(CONTACT_EMAIL))),
                 ]),
             ]),
             ui_el("div", "site-section-head", [
