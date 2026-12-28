@@ -1244,6 +1244,13 @@
     min-width: 0;
   }
 
+  .site-ex-action-btn {
+    min-width: 15.5rem;
+    justify-content: center;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
   .site-demo-panel {
     background: var(--rt-panel);
     border: 1px solid var(--rt-line);
@@ -1570,6 +1577,11 @@
     .site-table-plain td {
       padding: 0.55rem 0.7rem;
       font-size: 0.86rem;
+    }
+
+    .site-ex-action-btn {
+      width: 100%;
+      min-width: 0;
     }
   }
 

@@ -94,6 +94,7 @@ struct ExDemoMeta {
     tab: ExTab,
     key: str,
     slug: str,
+    size_kb: str,
     cat: str,
     num: str,
     title_es: str,
@@ -232,18 +233,18 @@ fn tab_from(k: str) -> ExTab {
 
 fn all_demos() -> [ExDemoMeta] {
     [
-        ExDemoMeta { tab: ExTab::Tasks, key: "tasks", slug: "01-tareas-mvu", cat: "ui", num: "01", title_es: "Tareas MVU y Storage", title_en: "MVU Tasks & Storage", badge: "std/app · std/storage" },
-        ExDemoMeta { tab: ExTab::Finance, key: "finance", slug: "02-decimal-csv", cat: "data", num: "02", title_es: "Finanzas exactas y CSV", title_en: "Exact Finance & CSV", badge: "std/decimal · std/csv" },
-        ExDemoMeta { tab: ExTab::FormDemo, key: "form", slug: "03-form-combo", cat: "ui", num: "03", title_es: "Formularios y Combobox", title_en: "Forms & Combobox", badge: "std/form · std/combo" },
-        ExDemoMeta { tab: ExTab::BenchTable, key: "bench", slug: "04-tabla-csv", cat: "data", num: "04", title_es: "Tabla ordenable y CSV", title_en: "Sortable Table & CSV", badge: "std/table" },
-        ExDemoMeta { tab: ExTab::CanvasDemo, key: "canvas", slug: "05-canvas-2d", cat: "gfx", num: "05", title_es: "Gráficas Canvas 2D", title_en: "Canvas 2D Charts", badge: "std/canvas" },
-        ExDemoMeta { tab: ExTab::AuthDemo, key: "auth", slug: "06-rbac-auth", cat: "data", num: "06", title_es: "Control de acceso (RBAC)", title_en: "RBAC Access Control", badge: "std/auth" },
-        ExDemoMeta { tab: ExTab::KitFileDemo, key: "kitfile", slug: "07-kit-file", cat: "ui", num: "07", title_es: "Diálogos y Archivos", title_en: "Dialogs & Local Files", badge: "std/kit · std/file" },
-        ExDemoMeta { tab: ExTab::DateMathDemo, key: "datemath", slug: "08-date-math", cat: "data", num: "08", title_es: "Fechas y Matemáticas", title_en: "Dates & Precision Math", badge: "std/date · std/math" },
-        ExDemoMeta { tab: ExTab::TimeRefDemo, key: "timeref", slug: "09-time-ref", cat: "sys", num: "09", title_es: "Reloj en vivo y Referencias", title_en: "Live Timer & Refs", badge: "std/time · std/ref" },
-        ExDemoMeta { tab: ExTab::GpuTaskDemo, key: "gputask", slug: "10-webgpu-task", cat: "gfx", num: "10", title_es: "Cómputo WebGPU + Worker", title_en: "WebGPU + Web Worker", badge: "std/gpu · std/task" },
-        ExDemoMeta { tab: ExTab::ShellPartDemo, key: "shellpart", slug: "11-shell-part", cat: "sys", num: "11", title_es: "Micro-Frontend (Shell + Part)", title_en: "Micro-Frontend (Shell + Part)", badge: "std/shell · std/part" },
-        ExDemoMeta { tab: ExTab::WebglDemo, key: "webgl", slug: "12-webgl-3d", cat: "gfx", num: "12", title_es: "Cubo 3D con Shaders WebGL", title_en: "3D Cube with WebGL Shaders", badge: "std/webgl" },
+        ExDemoMeta { tab: ExTab::Tasks, key: "tasks", slug: "01-tareas-mvu", size_kb: "~2.9 KB", cat: "ui", num: "01", title_es: "Tareas MVU y Storage", title_en: "MVU Tasks & Storage", badge: "std/app · std/storage" },
+        ExDemoMeta { tab: ExTab::Finance, key: "finance", slug: "02-decimal-csv", size_kb: "~2.9 KB", cat: "data", num: "02", title_es: "Finanzas exactas y CSV", title_en: "Exact Finance & CSV", badge: "std/decimal · std/csv" },
+        ExDemoMeta { tab: ExTab::FormDemo, key: "form", slug: "03-form-combo", size_kb: "~2.8 KB", cat: "ui", num: "03", title_es: "Formularios y Combobox", title_en: "Forms & Combobox", badge: "std/form · std/combo" },
+        ExDemoMeta { tab: ExTab::BenchTable, key: "bench", slug: "04-tabla-csv", size_kb: "~2.7 KB", cat: "data", num: "04", title_es: "Tabla ordenable y CSV", title_en: "Sortable Table & CSV", badge: "std/table" },
+        ExDemoMeta { tab: ExTab::CanvasDemo, key: "canvas", slug: "05-canvas-2d", size_kb: "~2.5 KB", cat: "gfx", num: "05", title_es: "Gráficas Canvas 2D", title_en: "Canvas 2D Charts", badge: "std/canvas" },
+        ExDemoMeta { tab: ExTab::AuthDemo, key: "auth", slug: "06-rbac-auth", size_kb: "~2.4 KB", cat: "data", num: "06", title_es: "Control de acceso (RBAC)", title_en: "RBAC Access Control", badge: "std/auth" },
+        ExDemoMeta { tab: ExTab::KitFileDemo, key: "kitfile", slug: "07-kit-file", size_kb: "~2.7 KB", cat: "ui", num: "07", title_es: "Diálogos y Archivos", title_en: "Dialogs & Local Files", badge: "std/kit · std/file" },
+        ExDemoMeta { tab: ExTab::DateMathDemo, key: "datemath", slug: "08-date-math", size_kb: "~2.7 KB", cat: "data", num: "08", title_es: "Fechas y Matemáticas", title_en: "Dates & Precision Math", badge: "std/date · std/math" },
+        ExDemoMeta { tab: ExTab::TimeRefDemo, key: "timeref", slug: "09-time-ref", size_kb: "~2.5 KB", cat: "sys", num: "09", title_es: "Reloj en vivo y Referencias", title_en: "Live Timer & Refs", badge: "std/time · std/ref" },
+        ExDemoMeta { tab: ExTab::GpuTaskDemo, key: "gputask", slug: "10-webgpu-task", size_kb: "~3.1 KB", cat: "gfx", num: "10", title_es: "Cómputo WebGPU + Worker", title_en: "WebGPU + Web Worker", badge: "std/gpu · std/task" },
+        ExDemoMeta { tab: ExTab::ShellPartDemo, key: "shellpart", slug: "11-shell-part", size_kb: "~2.4 KB", cat: "sys", num: "11", title_es: "Micro-Frontend (Shell + Part)", title_en: "Micro-Frontend (Shell + Part)", badge: "std/shell · std/part" },
+        ExDemoMeta { tab: ExTab::WebglDemo, key: "webgl", slug: "12-webgl-3d", size_kb: "~3.2 KB", cat: "gfx", num: "12", title_es: "Cubo 3D con Shaders WebGL", title_en: "3D Cube with WebGL Shaders", badge: "std/webgl" },
     ]
 }
 
@@ -1205,11 +1206,11 @@ fn view(m: ExModel, send: fn(ExMsg)) -> VNode {
             "Proyecto listo para probar en tu PC (`rt.toml`, `index.html`, `src/main.rt`). Ejecuta `rtplus dev`.",
             "Ready-to-run project for your PC (`rt.toml`, `index.html`, `src/main.rt`). Run `rtplus dev`.",
         )),
-        ui_el_attrs("a", "site-cta-primary", [
+        ui_el_attrs("a", "site-cta-primary site-ex-action-btn", [
             ui_attr("href", zip_href),
             ui_attr("download", zip_name),
         ], [
-            ui_leaf("span", "", pick_text(lang, "Descargar proyecto (.zip)", "Download project (.zip)")),
+            ui_leaf("span", "", pick_text(lang, "Descargar (${active_demo.size_kb})", "Download (${active_demo.size_kb})")),
         ]),
     ])
 
@@ -1254,7 +1255,7 @@ fn view(m: ExModel, send: fn(ExMsg)) -> VNode {
                 "¿Buscas proyectos completos con servidor backend (`envios`, `shop`, `gastos`, `studio`)?",
                 "Looking for full-stack apps with backend servers (`envios`, `shop`, `gastos`, `studio`)?",
             )),
-            ui_el_attrs("a", "site-cta-secondary", [ui_attr("href", GITHUB_ORG_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
+            ui_el_attrs("a", "site-cta-secondary site-ex-action-btn", [ui_attr("href", GITHUB_ORG_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
                 ui_leaf("span", "", pick_text(lang, "Ver repositorios en GitHub", "Browse repos on GitHub")),
             ]),
         ]),
