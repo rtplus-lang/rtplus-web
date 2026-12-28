@@ -76,7 +76,9 @@ for req in \
   "dist/sitemap.xml" \
   "dist/robots.txt" \
   "dist/llms.txt" \
-  "dist/manual/Como-programar-en-RT+.pdf"; do
+  "dist/manual/Como-programar-en-RT+.pdf" \
+  "dist/examples/rtplus-01-tareas-mvu.zip" \
+  "dist/examples/rtplus-12-webgl-3d.zip"; do
   if [ ! -f "$req" ]; then
     echo "ERROR: falta archivo requerido: $req" >&2
     exit 1

@@ -1,0 +1,74 @@
+module time_ref
+
+import "std/app"
+import "std/kit"
+import "std/ref"
+import "std/test"
+import "std/time"
+import "std/ui"
+
+struct Modelo {
+    corriendo: bool,
+    ticks: int,
+    iso: str,
+}
+
+enum Msg {
+    Iniciar,
+    Detener,
+    Reiniciar,
+    Tick,
+}
+
+fn update(m: Modelo, msg: Msg) -> Modelo {
+    match msg {
+        Msg::Iniciar => Modelo { ..m, corriendo: true },
+        Msg::Detener => Modelo { ..m, corriendo: false },
+        Msg::Reiniciar => Modelo { ..m, corriendo: false, ticks: 0, iso: time_format_iso(time_now_ms()) },
+        Msg::Tick => if m.corriendo { Modelo { ..m, ticks: m.ticks + 1, iso: time_format_iso(time_now_ms()) } } else { m },
+    }
+}
+
+fn view(m: Modelo, send: fn(Msg)) -> VNode {
+    let segs = (m.ticks as float) * 0.1
+    kit_main([
+        kit_card("Temporizador y Referencias (std/time + std/ref)", [
+            ui_leaf("h3", "", "Tiempo: ${segs} s (${m.ticks} ticks)"),
+            ui_leaf("p", "", "ISO UTC: ${m.iso}"),
+            ui_el("div", "", [
+                kit_button(Kind::Primary, "Iniciar", || send(Msg::Iniciar)),
+                kit_button(Kind::Plain, "Detener", || send(Msg::Detener)),
+                kit_button(Kind::Danger, "Reiniciar", || send(Msg::Reiniciar)),
+            ]),
+        ]),
+    ])
+}
+
+export fn init() {
+    kit_start()
+    let timer_ref = ref_new(0)
+    let eff = |_m: Modelo, msg: Msg, send: fn(Msg)| {
+        match msg {
+            Msg::Iniciar => {
+                if ref_get(timer_ref) == 0 {
+                    let tid = time_set_interval(100, || send(Msg::Tick))
+                    ref_set(timer_ref, tid)
+                }
+            },
+            Msg::Detener | Msg::Reiniciar => {
+                let tid = ref_get(timer_ref)
+                if tid != 0 {
+                    time_clear_timer(tid)
+                    ref_set(timer_ref, 0)
+                }
+            },
+            _ => {},
+        }
+    }
+    app_run_fx("#app", Modelo { corriendo: false, ticks: 0, iso: time_format_iso(time_now_ms()) }, update, view, eff)
+}
+
+test "estado inicial del reloj" {
+    init()
+    assert(str_contains(test_text("h3"), "0 ticks"), "inicia en 0 ticks")
+}

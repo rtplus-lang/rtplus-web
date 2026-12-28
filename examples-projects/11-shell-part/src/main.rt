@@ -1,0 +1,59 @@
+module shell_part
+
+import "std/app"
+import "std/kit"
+import "std/part"
+import "std/shell"
+import "std/test"
+import "std/ui"
+
+struct Modelo {
+    sesion: str,
+}
+
+enum Msg {
+    Sincronizar,
+}
+
+fn counter_part() -> Part<int, int, int> {
+    part_new(
+        "mini-counter",
+        |start: int| start,
+        |_p: int, s: int, delta: int| s + delta,
+        |_p: int, s: int, psend: fn(int)| {
+            ui_el("div", "", [
+                kit_badge(Tone::Good, "Part state: ${s}"),
+                kit_button(Kind::Primary, "+1", || psend(1)),
+                kit_button(Kind::Plain, "+5", || psend(5)),
+            ])
+        },
+    )
+}
+
+fn update(_m: Modelo, msg: Msg) -> Modelo {
+    match msg {
+        Msg::Sincronizar => Modelo { sesion: shell_get_session() },
+    }
+}
+
+fn view(m: Modelo, send: fn(Msg)) -> VNode {
+    let ses = if m.sesion == "" { "es|dark (standalone)" } else { m.sesion }
+    kit_main([
+        kit_card("Widgets aislados (std/part + std/shell)", [
+            ui_leaf("p", "", "Contexto shell: ${ses}"),
+            kit_button(Kind::Plain, "Leer shell_get_session()", || send(Msg::Sincronizar)),
+            app_part(counter_part(), "demo-part-counter", 10),
+        ]),
+    ])
+}
+
+export fn init() {
+    kit_start()
+    app_run("#app", Modelo { sesion: shell_get_session() }, update, view)
+}
+
+test "widget std/part incrementa estado" {
+    init()
+    test_click("+5")
+    assert(str_contains(test_text("main"), "Part state: 15"), "part_new suma +5")
+}

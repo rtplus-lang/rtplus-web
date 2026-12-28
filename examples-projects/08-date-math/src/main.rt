@@ -1,0 +1,70 @@
+module date_math
+
+import "std/app"
+import "std/date"
+import "std/format"
+import "std/kit"
+import "std/math"
+import "std/test"
+import "std/ui"
+
+struct Modelo {
+    fecha_base: str,
+    dias: int,
+    capital: str,
+    anios: int,
+}
+
+enum Msg {
+    CambiarFecha(str),
+    SumarDias(int),
+    CambiarCapital(str),
+    CambiarAnios(int),
+}
+
+fn update(m: Modelo, msg: Msg) -> Modelo {
+    match msg {
+        Msg::CambiarFecha(s) => Modelo { ..m, fecha_base: s },
+        Msg::SumarDias(d) => Modelo { ..m, dias: m.dias + d },
+        Msg::CambiarCapital(c) => Modelo { ..m, capital: c },
+        Msg::CambiarAnios(a) => Modelo { ..m, anios: if a < 1 { 1 } else { a } },
+    }
+}
+
+fn view(m: Modelo, send: fn(Msg)) -> VNode {
+    let base = match date_parse(m.fecha_base) {
+        Some(d) => d,
+        None => date_today(""),
+    }
+    let vencimiento = date_text(date_add_days(base, m.dias))
+    let cap_num = match parse_money(m.capital, 2) { Some(v) => (v as float) / 100.0, None => 1000.0 }
+    let monto_final = math_round(cap_num * math_pow(1.08, m.anios as float) * 100.0) / 100.0
+    kit_main([
+        kit_card("Fechas y Matemáticas (std/date + std/math)", [
+            ui_leaf("p", "", "Fecha base ISO (YYYY-MM-DD):"),
+            ui_input("date-in", "2026-12-27", m.fecha_base, |s| send(Msg::CambiarFecha(s)), |_k| {}),
+            ui_el("div", "", [
+                kit_button(Kind::Plain, "+7 días", || send(Msg::SumarDias(7))),
+                kit_button(Kind::Primary, "+30 días", || send(Msg::SumarDias(30))),
+            ]),
+            ui_leaf("p", "", "Vencimiento (+${m.dias} días): ${vencimiento}"),
+            ui_leaf("p", "", "Capital inicial (8% anual):"),
+            ui_input("cap-in", "1000", m.capital, |s| send(Msg::CambiarCapital(s)), |_k| {}),
+            ui_el("div", "", [
+                kit_button(Kind::Plain, "-1 año", || send(Msg::CambiarAnios(m.anios - 1))),
+                kit_button(Kind::Primary, "+1 año", || send(Msg::CambiarAnios(m.anios + 1))),
+            ]),
+            ui_leaf("p", "", "Proyección a ${m.anios} años: ${monto_final}"),
+        ]),
+    ])
+}
+
+export fn init() {
+    kit_start()
+    app_run("#app", Modelo { fecha_base: "2026-12-27", dias: 30, capital: "1000", anios: 5 }, update, view)
+}
+
+test "calculo de vencimiento iso" {
+    init()
+    assert(str_contains(test_text("main"), "2027-01-26"), "suma 30 dias correctamente")
+}

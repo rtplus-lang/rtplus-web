@@ -1,0 +1,103 @@
+module form_combo
+
+import "std/app"
+import "std/combo"
+import "std/dom"
+import "std/form"
+import "std/json"
+import "std/kit"
+import "std/test"
+import "std/text"
+import "std/ui"
+
+struct Modelo {
+    formulario: Form,
+    salida_json: str,
+}
+
+enum Msg {
+    FormEvt(FormMsg),
+    Enviar,
+}
+
+fn reglas() -> [FormRule] {
+    [
+        rule_required("nombre", "Escribe tu nombre"),
+        rule("correo", "Correo inválido", |v| str_contains(v, "@") and str_contains(v, ".")),
+        rule_required("pais", "Elige un país"),
+    ]
+}
+
+fn inicial() -> Modelo {
+    Modelo {
+        formulario: form_new("contacto", [
+            form_field("nombre", ""),
+            form_field("correo", ""),
+            form_field("pais", ""),
+        ]),
+        salida_json: "",
+    }
+}
+
+fn update(m: Modelo, msg: Msg) -> Modelo {
+    match msg {
+        Msg::FormEvt(fm) => Modelo { ..m, formulario: form_update(m.formulario, reglas(), fm) },
+        Msg::Enviar => {
+            let validado = form_submit(m.formulario, reglas())
+            if validado.sending {
+                let obj = Json::Obj([
+                    json_entry("nombre", Json::Str(str_trim(form_value(validado, "nombre")))),
+                    json_entry("correo", Json::Str(str_trim(form_value(validado, "correo")))),
+                    json_entry("pais", Json::Str(form_value(validado, "pais"))),
+                ])
+                Modelo { ..m, formulario: inicial().formulario, salida_json: json_stringify(obj) }
+            } else {
+                Modelo { ..m, formulario: validado, salida_json: "" }
+            }
+        },
+    }
+}
+
+fn eff(m: Modelo, msg: Msg, _send: fn(Msg)) {
+    match msg {
+        Msg::Enviar => match form_first_error(m.formulario) {
+            Some(id) => dom_focus(id),
+            None => {},
+        },
+        _ => {},
+    }
+}
+
+fn view(m: Modelo, send: fn(Msg)) -> VNode {
+    let paises = [
+        FormOption { value: "mx", label: "México" },
+        FormOption { value: "es", label: "España" },
+        FormOption { value: "co", label: "Colombia" },
+        FormOption { value: "ar", label: "Argentina" },
+    ]
+    let combo = Combo {
+        ..combo_field(m.formulario, "pais", "País", "", ComboSource::Options(paises), |fm| send(Msg::FormEvt(fm))),
+        labels: combo_labels_es(),
+    }
+    kit_main([
+        kit_card("Formulario validado + Combo buscable", [
+            form_view(m.formulario, "", || send(Msg::Enviar), [
+                form_input(m.formulario, "nombre", "Nombre completo", [], |fm| send(Msg::FormEvt(fm))),
+                form_input(m.formulario, "correo", "Correo electrónico", [], |fm| send(Msg::FormEvt(fm))),
+                combo_view(combo),
+                kit_submit("Validar y emitir JSON", m.formulario.sending),
+            ]),
+            if m.salida_json != "" { ui_leaf("pre", "", m.salida_json) } else { ui_leaf("span", "", "") },
+        ]),
+    ])
+}
+
+export fn init() {
+    kit_start()
+    app_run_fx("#app", inicial(), update, view, eff)
+}
+
+test "validacion bloquea campos vacios" {
+    let m = update(inicial(), Msg::Enviar)
+    assert(not form_valid(m.formulario), "formulario vacio no es valido")
+}

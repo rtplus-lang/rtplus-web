@@ -1,0 +1,97 @@
+module webgpu_task
+
+import "std/app"
+import "std/format"
+import "std/gpu"
+import "std/kit"
+import "std/list"
+import "std/task"
+import "std/test"
+import "std/text"
+import "std/ui"
+
+struct Modelo {
+    gpu_disponible: Option<bool>,
+    ejecutando: bool,
+    progreso: int,
+    resultado: str,
+}
+
+enum Msg {
+    CheckGpu(bool),
+    Ejecutar,
+    GpuListo(Result<[float], str>),
+    Progreso(int),
+    WorkerListo(Result<str, TaskError>),
+}
+
+fn cpu_worker(entrada: str) -> str {
+    let partes = str_split(entrada, ",")
+    let total = len(partes)
+    let mut out: [str] = []
+    for i in 0..total {
+        let v = match parse_money(str_trim(partes[i]), 2) { Some(n) => (n as float) / 100.0, None => 0.0 }
+        push(out, "${v * 2.0 + 1.0}")
+        let pct = ((i + 1) * 100) / (if total > 0 { total } else { 1 })
+        task_progress(pct)
+    }
+    str_join(out, ", ")
+}
+
+fn update(m: Modelo, msg: Msg) -> Modelo {
+    match msg {
+        Msg::CheckGpu(ok) => Modelo { ..m, gpu_disponible: Some(ok) },
+        Msg::Ejecutar => Modelo { ..m, ejecutando: true, progreso: 0, resultado: "" },
+        Msg::GpuListo(res) => match res {
+            Ok(vals) => Modelo { ..m, ejecutando: false, progreso: 100, resultado: "WebGPU: " + str_join(list_map(vals, |x| "${x}"), ", ") },
+            Err(e) => Modelo { ..m, ejecutando: false, resultado: "Error WebGPU: ${e}" },
+        },
+        Msg::Progreso(p) => Modelo { ..m, progreso: p },
+        Msg::WorkerListo(res) => match res {
+            Ok(txt) => Modelo { ..m, ejecutando: false, progreso: 100, resultado: "Web Worker: ${txt}" },
+            Err(_) => Modelo { ..m, ejecutando: false, resultado: "Error en Web Worker" },
+        },
+    }
+}
+
+fn eff(m: Modelo, msg: Msg, send: fn(Msg)) {
+    match msg {
+        Msg::Ejecutar => {
+            let use_gpu = match m.gpu_disponible { Some(true) => true, _ => false }
+            if use_gpu {
+                let wgsl = "@group(0) @binding(0) var<storage, read> src: array<f32>;\n@group(0) @binding(1) var<storage, read_write> dst: array<f32>;\n@compute @workgroup_size(1)\nfn main(@builtin(global_invocation_id) id: vec3<u32>) {\n  let i = id.x;\n  dst[i] = src[i] * 2.0 + 1.0;\n}"
+                gpu_compute(wgsl, [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0], 8, 8, |res| send(Msg::GpuListo(res)))
+            } else {
+                task_run_progress("gpu-fallback", cpu_worker, "1,2,3,4,5,6,7,8", |pct| send(Msg::Progreso(pct)), |res| send(Msg::WorkerListo(res)))
+            }
+        },
+        _ => {},
+    }
+}
+
+fn view(m: Modelo, send: fn(Msg)) -> VNode {
+    let estado_gpu = match m.gpu_disponible {
+        Some(true) => "WebGPU disponible",
+        Some(false) => "Sin WebGPU (usará Web Worker)",
+        None => "Detectando...",
+    }
+    kit_main([
+        kit_card("Cómputo paralelo (std/gpu + std/task)", [
+            ui_leaf("p", "", estado_gpu),
+            kit_button(Kind::Primary, "Ejecutar cálculo (x*2 + 1)", || send(Msg::Ejecutar)),
+            ui_leaf("p", "", "Progreso: ${m.progreso}%"),
+            if m.resultado != "" { ui_leaf("pre", "", m.resultado) } else { ui_leaf("span", "", "") },
+        ]),
+    ])
+}
+
+export fn init() {
+    kit_start()
+    let send = app_run_fx("#app", Modelo { gpu_disponible: None, ejecutando: false, progreso: 0, resultado: "" }, update, view, eff)
+    gpu_available(|ok| send(Msg::CheckGpu(ok)))
+}
+
+test "renderiza panel webgpu" {
+    init()
+    assert(str_contains(test_text("main"), "Progreso:"), "panel montado")
+}

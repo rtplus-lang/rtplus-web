@@ -1,0 +1,130 @@
+module tareas_mvu
+
+import "std/app"
+import "std/json"
+import "std/kit"
+import "std/list"
+import "std/storage"
+import "std/test"
+import "std/text"
+import "std/ui"
+
+json struct Tarea {
+    id: int,
+    texto: str,
+    prioridad: str,
+    hecha: bool,
+}
+
+struct Modelo {
+    borrador: str,
+    prioridad: str,
+    filtro: str,
+    siguiente_id: int,
+    tareas: [Tarea],
+}
+
+enum Msg {
+    CambiarBorrador(str),
+    CambiarPrioridad(str),
+    CambiarFiltro(str),
+    Agregar,
+    Alternar(int),
+    Eliminar(int),
+    LimpiarHechas,
+}
+
+fn inicial() -> Modelo {
+    Modelo {
+        borrador: "",
+        prioridad: "media",
+        filtro: "todas",
+        siguiente_id: 3,
+        tareas: [
+            Tarea { id: 1, texto: "Compilar a WebAssembly", prioridad: "alta", hecha: true },
+            Tarea { id: 2, texto: "Probar rtplus dev en local", prioridad: "media", hecha: false },
+        ],
+    }
+}
+
+fn update(m: Modelo, msg: Msg) -> Modelo {
+    match msg {
+        Msg::CambiarBorrador(txt) => Modelo { ..m, borrador: txt },
+        Msg::CambiarPrioridad(p) => Modelo { ..m, prioridad: p },
+        Msg::CambiarFiltro(f) => Modelo { ..m, filtro: f },
+        Msg::Agregar => {
+            let limpio = str_trim(m.borrador)
+            if limpio == "" {
+                m
+            } else {
+                let nueva = Tarea { id: m.siguiente_id, texto: limpio, prioridad: m.prioridad, hecha: false }
+                Modelo {
+                    ..m,
+                    borrador: "",
+                    siguiente_id: m.siguiente_id + 1,
+                    tareas: list_add(m.tareas, nueva),
+                }
+            }
+        },
+        Msg::Alternar(id) => Modelo {
+            ..m,
+            tareas: list_map(m.tareas, |t| if t.id == id { Tarea { ..t, hecha: not t.hecha } } else { t }),
+        },
+        Msg::Eliminar(id) => Modelo {
+            ..m,
+            tareas: list_filter(m.tareas, |t| t.id != id),
+        },
+        Msg::LimpiarHechas => Modelo {
+            ..m,
+            tareas: list_filter(m.tareas, |t| not t.hecha),
+        },
+    }
+}
+
+fn view(m: Modelo, send: fn(Msg)) -> VNode {
+    let visibles = list_filter(m.tareas, |t| {
+        if m.filtro == "activas" {
+            not t.hecha
+        } else if m.filtro == "hechas" {
+            t.hecha
+        } else {
+            true
+        }
+    })
+    let filas = list_map(visibles, |t| {
+        let marca = if t.hecha { "[x] " } else { "[ ] " }
+        ui_keyed("${t.id}", ui_el("li", "", [
+            ui_leaf("span", "", "${marca}${t.texto} (${t.prioridad}) "),
+            kit_button(Kind::Plain, "Alternar", || send(Msg::Alternar(t.id))),
+            kit_button(Kind::Danger, "Quitar", || send(Msg::Eliminar(t.id))),
+        ]))
+    })
+    kit_main([
+        kit_card("Tareas MVU + Storage", [
+            ui_form("", || send(Msg::Agregar), [
+                ui_input("task-input", "Nueva tarea...", m.borrador, |s| send(Msg::CambiarBorrador(s)), |_k| {}),
+                kit_button(Kind::Primary, "Añadir", || send(Msg::Agregar)),
+            ]),
+            ui_el("div", "", [
+                kit_button(Kind::Plain, "Todas", || send(Msg::CambiarFiltro("todas"))),
+                kit_button(Kind::Plain, "Activas", || send(Msg::CambiarFiltro("activas"))),
+                kit_button(Kind::Plain, "Hechas", || send(Msg::CambiarFiltro("hechas"))),
+                kit_button(Kind::Plain, "Limpiar hechas", || send(Msg::LimpiarHechas)),
+            ]),
+            ui_el("ul", "", filas),
+        ]),
+    ])
+}
+
+export fn init() {
+    kit_start()
+    storage_set("rtplus-demo-tareas", "activo")
+    app_run("#app", inicial(), update, view)
+}
+
+test "agregar y alternar tarea" {
+    init()
+    test_type(".task-input", "Nueva tarea demo")
+    test_click("Añadir")
+    assert(str_contains(test_text("ul"), "Nueva tarea demo"), "tarea agregada")
+}

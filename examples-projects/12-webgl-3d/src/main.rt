@@ -1,0 +1,145 @@
+module webgl_3d
+
+import "std/app"
+import "std/kit"
+import "std/math"
+import "std/ref"
+import "std/test"
+import "std/time"
+import "std/ui"
+import "std/webgl"
+
+struct Modelo {
+    animando: bool,
+    angulo: float,
+}
+
+enum Msg {
+    Alternar,
+    RotarPaso,
+    Frame,
+}
+
+fn mat4_mul(a: [float], b: [float]) -> [float] {
+    let mut out: [float] = []
+    for c in 0..4 {
+        for r in 0..4 {
+            let v = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]
+            push(out, v)
+        }
+    }
+    out
+}
+
+fn dibujar_cubo(gl_ref: Ref<int>, angulo: float) {
+    let vert = "attribute vec3 a_pos;\nattribute vec3 a_col;\nuniform mat4 u_mvp;\nvarying vec3 v_col;\nvoid main() {\n  v_col = a_col;\n  gl_Position = u_mvp * vec4(a_pos, 1.0);\n}"
+    let frag = "precision mediump float;\nvarying vec3 v_col;\nvoid main() {\n  gl_FragColor = vec4(v_col, 1.0);\n}"
+    let mut gl = ref_get(gl_ref)
+    if gl == 0 {
+        gl = webgl_get("#gl-canvas", vert, frag)
+        if gl <= 0 {
+            return
+        }
+        ref_set(gl_ref, gl)
+    }
+    let verts = [
+        -1.0, -1.0, 1.0,  1.0, -1.0, 1.0,  1.0, 1.0, 1.0,
+        -1.0, -1.0, 1.0,  1.0, 1.0, 1.0,  -1.0, 1.0, 1.0,
+        1.0, -1.0, -1.0,  -1.0, -1.0, -1.0,  -1.0, 1.0, -1.0,
+        1.0, -1.0, -1.0,  -1.0, 1.0, -1.0,  1.0, 1.0, -1.0,
+        -1.0, 1.0, 1.0,  1.0, 1.0, 1.0,  1.0, 1.0, -1.0,
+        -1.0, 1.0, 1.0,  1.0, 1.0, -1.0,  -1.0, 1.0, -1.0,
+        -1.0, -1.0, -1.0,  1.0, -1.0, -1.0,  1.0, -1.0, 1.0,
+        -1.0, -1.0, -1.0,  1.0, -1.0, 1.0,  -1.0, -1.0, 1.0,
+        1.0, -1.0, 1.0,  1.0, -1.0, -1.0,  1.0, 1.0, -1.0,
+        1.0, -1.0, 1.0,  1.0, 1.0, -1.0,  1.0, 1.0, 1.0,
+        -1.0, -1.0, -1.0,  -1.0, -1.0, 1.0,  -1.0, 1.0, 1.0,
+        -1.0, -1.0, -1.0,  -1.0, 1.0, 1.0,  -1.0, 1.0, -1.0,
+    ]
+    let cols = [
+        0.35, 0.64, 1.0,  0.35, 0.64, 1.0,  0.35, 0.64, 1.0,
+        0.35, 0.64, 1.0,  0.35, 0.64, 1.0,  0.35, 0.64, 1.0,
+        0.29, 0.87, 0.50,  0.29, 0.87, 0.50,  0.29, 0.87, 0.50,
+        0.29, 0.87, 0.50,  0.29, 0.87, 0.50,  0.29, 0.87, 0.50,
+        0.98, 0.75, 0.14,  0.98, 0.75, 0.14,  0.98, 0.75, 0.14,
+        0.98, 0.75, 0.14,  0.98, 0.75, 0.14,  0.98, 0.75, 0.14,
+        0.98, 0.57, 0.24,  0.98, 0.57, 0.24,  0.98, 0.57, 0.24,
+        0.98, 0.57, 0.24,  0.98, 0.57, 0.24,  0.98, 0.57, 0.24,
+        0.58, 0.77, 0.99,  0.58, 0.77, 0.99,  0.58, 0.77, 0.99,
+        0.58, 0.77, 0.99,  0.58, 0.77, 0.99,  0.58, 0.77, 0.99,
+        0.75, 0.52, 0.99,  0.75, 0.52, 0.99,  0.75, 0.52, 0.99,
+        0.75, 0.52, 0.99,  0.75, 0.52, 0.99,  0.75, 0.52, 0.99,
+    ]
+    let f = 1.0 / math_tan(0.55)
+    let aspect = 2.0
+    let near = 0.1
+    let far = 50.0
+    let nf = 1.0 / (near - far)
+    let proj = [
+        f / aspect, 0.0, 0.0, 0.0,
+        0.0, f, 0.0, 0.0,
+        0.0, 0.0, (far + near) * nf, -1.0,
+        0.0, 0.0, 2.0 * far * near * nf, 0.0
+    ]
+    let cy = math_cos(angulo)
+    let sy = math_sin(angulo)
+    let cx = math_cos(angulo * 0.6)
+    let sx = math_sin(angulo * 0.6)
+    let ry = [cy, 0.0, -sy, 0.0,  0.0, 1.0, 0.0, 0.0,  sy, 0.0, cy, 0.0,  0.0, 0.0, 0.0, 1.0]
+    let rx = [1.0, 0.0, 0.0, 0.0,  0.0, cx, sx, 0.0,  0.0, -sx, cx, 0.0,  0.0, 0.0, 0.0, 1.0]
+    let tr = [1.0, 0.0, 0.0, 0.0,  0.0, 1.0, 0.0, 0.0,  0.0, 0.0, 1.0, 0.0,  0.0, 0.0, -4.5, 1.0]
+    let mvp = mat4_mul(proj, mat4_mul(tr, mat4_mul(ry, rx)))
+    webgl_viewport(gl, 560, 280)
+    webgl_clear(gl, 0.024, 0.039, 0.078, 1.0)
+    webgl_attr_f32(gl, "a_pos", verts, 3)
+    webgl_attr_f32(gl, "a_col", cols, 3)
+    webgl_uniform_mat4(gl, "u_mvp", mvp)
+    webgl_draw_triangles(gl, 36)
+}
+
+fn update(m: Modelo, msg: Msg) -> Modelo {
+    match msg {
+        Msg::Alternar => Modelo { ..m, animando: not m.animando },
+        Msg::RotarPaso => Modelo { ..m, animando: false, angulo: m.angulo + 0.4 },
+        Msg::Frame => if m.animando { Modelo { ..m, angulo: m.angulo + 0.03 } } else { m },
+    }
+}
+
+fn view(m: Modelo, send: fn(Msg)) -> VNode {
+    kit_main([
+        kit_card("Cubo 3D con Shaders GLSL (std/webgl)", [
+            ui_el("div", "", [
+                kit_button(Kind::Primary, if m.animando { "Pausar" } else { "Animar" }, || send(Msg::Alternar)),
+                kit_button(Kind::Plain, "Rotar +0.4 rad", || send(Msg::RotarPaso)),
+            ]),
+            kit_html_leaf("canvas", "", [
+                kit_attr("id", "gl-canvas"),
+                kit_attr("width", "560"),
+                kit_attr("height", "280"),
+            ], ""),
+        ]),
+    ])
+}
+
+export fn init() {
+    kit_start()
+    let gl_ref = ref_new(0)
+    let eff = |m: Modelo, msg: Msg, send: fn(Msg)| {
+        match msg {
+            Msg::Alternar | Msg::Frame => {
+                dibujar_cubo(gl_ref, m.angulo)
+                if m.animando {
+                    raf_request(|| send(Msg::Frame))
+                }
+            },
+            Msg::RotarPaso => dibujar_cubo(gl_ref, m.angulo),
+        }
+    }
+    app_run_fx("#app", Modelo { animando: false, angulo: 0.45 }, update, view, eff)
+    dibujar_cubo(gl_ref, 0.45)
+}
+
+test "webgl canvas montado" {
+    init()
+    assert(test_count("#gl-canvas") == 1, "canvas webgl presente")
+}

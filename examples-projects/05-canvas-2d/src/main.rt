@@ -1,0 +1,72 @@
+module canvas_2d
+
+import "std/app"
+import "std/canvas"
+import "std/kit"
+import "std/test"
+import "std/ui"
+
+struct Modelo {
+    modo: str,
+}
+
+enum Msg {
+    CambiarModo(str),
+}
+
+fn dibujar(modo: str) {
+    let ctx = canvas_get("#grafica")
+    canvas_clear(ctx, 560, 240)
+    canvas_fill_style(ctx, "#060a14")
+    canvas_fill_rect(ctx, 0, 0, 560, 240)
+    let valores = if modo == "gzip" { [3, 14, 42] } else { [7, 32, 95] }
+    let nombres = ["RT+ WASM", "Preact", "React"]
+    let colores = ["#4ADE80", "#5AA2FF", "#FB923C"]
+    for i in 0..3 {
+        let y = 35 + (i * 62)
+        let ancho = valores[i] * 3
+        canvas_fill_style(ctx, "#E8EEF8")
+        canvas_fill_text(ctx, nombres[i], 20, y + 18)
+        canvas_fill_style(ctx, colores[i])
+        canvas_fill_rect(ctx, 130, y, ancho, 24)
+        canvas_fill_style(ctx, "#BBD8FF")
+        canvas_fill_text(ctx, "${valores[i]} KB", 140 + ancho, y + 18)
+    }
+}
+
+fn update(_m: Modelo, msg: Msg) -> Modelo {
+    match msg {
+        Msg::CambiarModo(modo) => Modelo { modo: modo },
+    }
+}
+
+fn eff(m: Modelo, _msg: Msg, _send: fn(Msg)) {
+    dibujar(m.modo)
+}
+
+fn view(m: Modelo, send: fn(Msg)) -> VNode {
+    kit_main([
+        kit_card("Gráfica 2D en std/canvas (${m.modo})", [
+            ui_el("div", "", [
+                kit_button(Kind::Primary, "Raw KB", || send(Msg::CambiarModo("raw"))),
+                kit_button(Kind::Plain, "Gzip KB", || send(Msg::CambiarModo("gzip"))),
+            ]),
+            kit_html_leaf("canvas", "", [
+                kit_attr("id", "grafica"),
+                kit_attr("width", "560"),
+                kit_attr("height", "240"),
+            ], ""),
+        ]),
+    ])
+}
+
+export fn init() {
+    kit_start()
+    app_run_fx("#app", Modelo { modo: "raw" }, update, view, eff)
+    dibujar("raw")
+}
+
+test "canvas presente en el dom" {
+    init()
+    assert(test_count("#grafica") == 1, "canvas montado")
+}

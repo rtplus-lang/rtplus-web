@@ -1,0 +1,87 @@
+module tabla_csv
+
+import "std/app"
+import "std/csv"
+import "std/kit"
+import "std/table"
+import "std/test"
+import "std/text"
+import "std/ui"
+
+struct ModuloBench {
+    id: str,
+    nombre: str,
+    wasm_bytes: int,
+}
+
+struct Modelo {
+    tabla: TableState,
+}
+
+enum Msg {
+    TablaEvt(TableMsg),
+    Exportar,
+}
+
+fn filas() -> [ModuloBench] {
+    [
+        ModuloBench { id: "app", nombre: "Contador MVU", wasm_bytes: 2890 },
+        ModuloBench { id: "form", nombre: "Formulario + Combo", wasm_bytes: 6140 },
+        ModuloBench { id: "table", nombre: "Tabla ordenable", wasm_bytes: 7820 },
+    ]
+}
+
+fn update(m: Modelo, msg: Msg) -> Modelo {
+    match msg {
+        Msg::TablaEvt(tm) => Modelo { ..m, tabla: table_update(m.tabla, tm) },
+        Msg::Exportar => m,
+    }
+}
+
+fn eff(_m: Modelo, msg: Msg, _send: fn(Msg)) {
+    match msg {
+        Msg::Exportar => {
+            let mut out: [[str]] = [["ID", "Proyecto", "WASM_Bytes"]]
+            for r in filas() {
+                push(out, [r.id, r.nombre, "${r.wasm_bytes}"])
+            }
+            csv_save("tabla_rtplus.csv", out, ",")
+        },
+        _ => {},
+    }
+}
+
+fn view(m: Modelo, send: fn(Msg)) -> VNode {
+    let tbl: Table<ModuloBench> = Table {
+        id: "bench-table",
+        caption: "Tamaños reales de compilación RT+",
+        columns: [
+            table_col("nombre", "Proyecto", |r| ui_leaf("span", "", r.nombre), |a, b| a.nombre < b.nombre),
+            table_col("wasm", ".wasm (bytes)", |r| ui_leaf("code", "", "${r.wasm_bytes} B"), |a, b| a.wasm_bytes < b.wasm_bytes),
+        ],
+        row_key: |r| r.id,
+        row_name: |r| r.nombre,
+        selectable: true,
+        labels: table_labels_es(),
+    }
+    let pagina = table_local(tbl, m.tabla, filas(), |r, q| {
+        let ql = str_lower(str_trim(q))
+        ql == "" or str_contains(str_lower(r.nombre), ql)
+    })
+    kit_main([
+        kit_card("Tabla ordenable y exportable a CSV", [
+            kit_button(Kind::Primary, "Exportar CSV", || send(Msg::Exportar)),
+            table_view(tbl, m.tabla, pagina, |tm| send(Msg::TablaEvt(tm))),
+        ]),
+    ])
+}
+
+export fn init() {
+    kit_start()
+    app_run_fx("#app", Modelo { tabla: table_state("wasm", false, 10) }, update, view, eff)
+}
+
+test "tabla renderiza filas" {
+    init()
+    assert(str_contains(test_text("#bench-table"), "Contador MVU"), "muestra fila inicial")
+}

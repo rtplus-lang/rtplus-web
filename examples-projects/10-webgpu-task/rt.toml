@@ -1,0 +1,21 @@
+[package]
+name = "rtplus_10_webgpu_task"
+version = "0.1.0"
+template = "app"
+
+[build]
+entry = "src/main.rt"
+out_dir = "dist"
+js = true
+
+[check]
+strict = true
+
+[dev]
+port = 8080
+
+[css]
+theme = "dark"
+
+[security]
+csp = "strict"

@@ -1,0 +1,95 @@
+module kit_file
+
+import "std/app"
+import "std/file"
+import "std/kit"
+import "std/test"
+import "std/text"
+import "std/ui"
+
+struct Modelo {
+    confirm_open: bool,
+    confirmaciones: int,
+    estado_archivo: str,
+    contenido: str,
+}
+
+enum Msg {
+    AbrirConfirm,
+    ConfirmarSi,
+    ConfirmarNo,
+    Archivos([FileRef]),
+    ArchivoLeido(str),
+}
+
+fn inicial() -> Modelo {
+    Modelo {
+        confirm_open: false,
+        confirmaciones: 0,
+        estado_archivo: "Ningún archivo cargado",
+        contenido: "",
+    }
+}
+
+fn update(m: Modelo, msg: Msg) -> Modelo {
+    match msg {
+        Msg::AbrirConfirm => Modelo { ..m, confirm_open: true },
+        Msg::ConfirmarSi => Modelo { ..m, confirm_open: false, confirmaciones: m.confirmaciones + 1 },
+        Msg::ConfirmarNo => Modelo { ..m, confirm_open: false },
+        Msg::Archivos(files) => {
+            if len(files) == 0 {
+                m
+            } else {
+                let f = files[0]
+                match file_check(f, ".txt,.rt,.json,.csv,.md", 102400.0) {
+                    Some(_) => Modelo { ..m, estado_archivo: "Archivo inválido o demasiado grande", contenido: "" },
+                    None => Modelo { ..m, estado_archivo: "${f.name} (${f.size} B)" },
+                }
+            }
+        },
+        Msg::ArchivoLeido(txt) => Modelo { ..m, contenido: str_slice(txt, 0, 500) },
+    }
+}
+
+fn eff(_m: Modelo, msg: Msg, send: fn(Msg)) {
+    match msg {
+        Msg::Archivos(files) => {
+            if len(files) > 0 {
+                let f = files[0]
+                if file_check(f, ".txt,.rt,.json,.csv,.md", 102400.0) == None {
+                    file_read(f, |txt| send(Msg::ArchivoLeido(txt)))
+                }
+            }
+        },
+        _ => {},
+    }
+}
+
+fn view(m: Modelo, send: fn(Msg)) -> VNode {
+    kit_main([
+        kit_card("Diálogos y archivos locales (std/kit + std/file)", [
+            kit_button(Kind::Primary, "Abrir kit_confirm", || send(Msg::AbrirConfirm)),
+            ui_leaf("p", "", "Confirmaciones: ${m.confirmaciones}"),
+            file_input("demo-file", "Elegir archivo (.txt, .rt, .json)", ".txt,.rt,.json,.csv,.md", false, |fs| send(Msg::Archivos(fs))),
+            ui_leaf("p", "", m.estado_archivo),
+            if m.contenido != "" { ui_leaf("pre", "", m.contenido) } else { ui_leaf("span", "", "") },
+        ]),
+        if m.confirm_open {
+            kit_confirm("demo-confirm", "¿Confirmar acción?", "Prueba de diálogo nativo con std/kit.", "Sí, confirmar", || send(Msg::ConfirmarSi), "Cancelar", || send(Msg::ConfirmarNo))
+        } else {
+            ui_leaf("span", "", "")
+        },
+    ])
+}
+
+export fn init() {
+    kit_start()
+    app_run_fx("#app", inicial(), update, view, eff)
+}
+
+test "kit_confirm incrementa contador" {
+    init()
+    test_click("Abrir kit_confirm")
+    test_click("Sí, confirmar")
+    assert(str_contains(test_text("main"), "Confirmaciones: 1"), "confirmacion contada")
+}

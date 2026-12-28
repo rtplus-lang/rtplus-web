@@ -1,0 +1,64 @@
+module rbac_auth
+
+import "std/app"
+import "std/auth"
+import "std/kit"
+import "std/list"
+import "std/test"
+import "std/ui"
+
+struct Modelo {
+    rol: str,
+}
+
+enum Msg {
+    CambiarRol(str),
+}
+
+fn permisos_rol(rol: str) -> [str] {
+    if rol == "admin" {
+        ["*"]
+    } else if rol == "operador" {
+        ["facturas:leer", "facturas:crear"]
+    } else {
+        ["facturas:leer"]
+    }
+}
+
+fn update(_m: Modelo, msg: Msg) -> Modelo {
+    match msg {
+        Msg::CambiarRol(r) => Modelo { rol: r },
+    }
+}
+
+fn view(m: Modelo, send: fn(Msg)) -> VNode {
+    let grants = permisos_rol(m.rol)
+    let checks = ["facturas:leer", "facturas:crear", "usuarios:editar", "auditoria:ver"]
+    let items = list_map(checks, |perm| {
+        let ok = auth_can(grants, perm)
+        let estado = if ok { "PERMITIDO" } else { "DENEGADO" }
+        ui_el("li", "", [ui_leaf("span", "", "${perm}: ${estado}")])
+    })
+    kit_main([
+        kit_card("Control de acceso RBAC (std/auth)", [
+            ui_el("div", "", [
+                kit_button(Kind::Plain, "Viewer", || send(Msg::CambiarRol("viewer"))),
+                kit_button(Kind::Plain, "Operador", || send(Msg::CambiarRol("operador"))),
+                kit_button(Kind::Primary, "Admin", || send(Msg::CambiarRol("admin"))),
+            ]),
+            ui_leaf("p", "", "Rol activo: ${m.rol}"),
+            ui_el("ul", "", items),
+        ]),
+    ])
+}
+
+export fn init() {
+    kit_start()
+    app_run("#app", Modelo { rol: "operador" }, update, view)
+}
+
+test "rbac cambia permisos segun rol" {
+    init()
+    test_click("Admin")
+    assert(str_contains(test_text("ul"), "auditoria:ver: PERMITIDO"), "admin tiene auditoria")
+}

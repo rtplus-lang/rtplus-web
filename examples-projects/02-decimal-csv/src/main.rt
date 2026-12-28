@@ -1,0 +1,102 @@
+module decimal_csv
+
+import "std/app"
+import "std/csv"
+import "std/decimal"
+import "std/format"
+import "std/kit"
+import "std/list"
+import "std/test"
+import "std/ui"
+
+struct Linea {
+    id: int,
+    desc: str,
+    precio: str,
+    cantidad: int,
+}
+
+struct Modelo {
+    descuento_pct: str,
+    iva_pct: str,
+    lineas: [Linea],
+}
+
+enum Msg {
+    CambiarDescuento(str),
+    CambiarIva(str),
+    ExportarCsv,
+}
+
+fn inicial() -> Modelo {
+    Modelo {
+        descuento_pct: "10.00",
+        iva_pct: "16.00",
+        lineas: [
+            Linea { id: 1, desc: "Licencia RT+ Enterprise", precio: "120.00", cantidad: 2 },
+            Linea { id: 2, desc: "Soporte WASM-GC", precio: "60.00", cantidad: 1 },
+        ],
+    }
+}
+
+fn total_linea(ln: Linea) -> Decimal {
+    let unit = match parse_money(ln.precio, 2) { Some(v) => v, None => 0 as i64 }
+    dec_mul(dec(unit, 2), dec_int(ln.cantidad))
+}
+
+fn calcular_total(m: Modelo) -> Decimal {
+    let bruto = dec_sum(list_map(m.lineas, |ln| total_linea(ln)))
+    let d_minor = match parse_money(m.descuento_pct, 2) { Some(v) => v, None => 0 as i64 }
+    let d_rate = match dec_div(dec(d_minor, 2), dec_int(100), 4) { Some(r) => r, None => dec_int(0) }
+    let desc = dec_round(dec_mul(bruto, d_rate), 2)
+    let sub = dec_sub(bruto, desc)
+    let t_minor = match parse_money(m.iva_pct, 2) { Some(v) => v, None => 0 as i64 }
+    let t_rate = match dec_div(dec(t_minor, 2), dec_int(100), 4) { Some(r) => r, None => dec_int(0) }
+    let iva = dec_round(dec_mul(sub, t_rate), 2)
+    dec_add(sub, iva)
+}
+
+fn update(m: Modelo, msg: Msg) -> Modelo {
+    match msg {
+        Msg::CambiarDescuento(v) => Modelo { ..m, descuento_pct: v },
+        Msg::CambiarIva(v) => Modelo { ..m, iva_pct: v },
+        Msg::ExportarCsv => m,
+    }
+}
+
+fn eff(m: Modelo, msg: Msg, _send: fn(Msg)) {
+    match msg {
+        Msg::ExportarCsv => {
+            let mut rows: [[str]] = [["Concepto", "Cantidad", "Precio"]]
+            for ln in m.lineas {
+                push(rows, [ln.desc, "${ln.cantidad}", ln.precio])
+            }
+            csv_save("cotizacion.csv", rows, ",")
+        },
+        _ => {},
+    }
+}
+
+fn view(m: Modelo, send: fn(Msg)) -> VNode {
+    let total = format_money(dec_round(calcular_total(m), 2).units, "USD", "en-US")
+    kit_main([
+        kit_card("Cotizador exacto con std/decimal y std/csv", [
+            ui_leaf("p", "", "Descuento %:"),
+            ui_input("disc-input", "10.00", m.descuento_pct, |v| send(Msg::CambiarDescuento(v)), |_k| {}),
+            ui_leaf("p", "", "IVA %:"),
+            ui_input("iva-input", "16.00", m.iva_pct, |v| send(Msg::CambiarIva(v)), |_k| {}),
+            ui_leaf("h3", "", "Total exacto: ${total}"),
+            kit_button(Kind::Primary, "Exportar CSV", || send(Msg::ExportarCsv)),
+        ]),
+    ])
+}
+
+export fn init() {
+    kit_start()
+    app_run_fx("#app", inicial(), update, view, eff)
+}
+
+test "calculo decimal exacto" {
+    let tot = calcular_total(inicial())
+    assert(tot.units == (31320 as i64), "300 - 10% = 270 + 16% = 313.20")
+}
