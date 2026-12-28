@@ -71,27 +71,41 @@ pub fn view_community(m: Model, send: fn(Msg)) -> VNode {
             )),
         ]),
 
-        // 1. Donaciones Individuales
+        // 1. Apoyo puntual e individual
         ui_el("section", "site-section", [
             ui_el("div", "site-section-head", [
-                ui_leaf("h2", "site-section-title", pick_text(lang, "Donaciones individuales", "Individual sponsorships")),
+                ui_leaf("h2", "site-section-title", pick_text(lang, "Apoyo individual y puntual", "Individual & one-time support")),
                 ui_leaf("p", "site-section-sub", pick_text(
                     lang,
-                    "Para desarrolladores independientes que desean apoyar el crecimiento sostenible de RT+.",
+                    "Para desarrolladores independientes que desean apoyar el crecimiento sostenible de RT+ sin fricciones.",
                     "For independent developers backing the sustainable growth of RT+.",
                 )),
             ]),
             ui_el("div", "site-grid-3", [
                 tier_card(
+                    pick_text(lang, "Café", "Coffee"),
+                    pick_text(lang, "$5+ USD · puntual", "$5+ USD · one-time"),
+                    pick_text(lang, "Apoyo puntual sin suscripción para el compilador y std/.", "One-time, no-subscription support for the compiler and std/."),
+                    [
+                        pick_text(lang, "Aporte único desde $5 USD en Ko-fi.", "Single contribution starting at $5 USD on Ko-fi."),
+                        pick_text(lang, "Ayuda directa a cubrir CI/CD y dominio rtplus.dev.", "Directly helps cover CI/CD and rtplus.dev hosting."),
+                        pick_text(lang, "Sin cargos recurrentes ni compromisos.", "No recurring charges or commitments."),
+                    ],
+                    KOFI_URL,
+                    lang,
+                    false,
+                    false,
+                ),
+                tier_card(
                     "Supporter",
                     pick_text(lang, "$5 USD / mes", "$5 USD / mo"),
-                    pick_text(lang, "Respaldo inicial al lenguaje y a la comunidad abierta.", "Foundational backing for the language and open community."),
+                    pick_text(lang, "Respaldo mensual inicial al lenguaje y a la comunidad abierta.", "Foundational monthly backing for the language and open community."),
                     [
-                        pick_text(lang, "Reconocimiento oficial de Sponsor en la comunidad y notas de versión.", "Official Sponsor credit in the community and release notes."),
                         pick_text(lang, "Mención de agradecimiento en CONTRIBUTORS.md.", "Thank-you credit in CONTRIBUTORS.md."),
+                        pick_text(lang, "Reconocimiento en las notas de cada versión.", "Credit in release notes."),
                         pick_text(lang, "Apoyo directo a la infraestructura abierta.", "Direct support for open infrastructure."),
                     ],
-                    KOFI_TIER_SUPPORTER_URL,
+                    KOFI_TIERS_URL,
                     lang,
                     false,
                     false,
@@ -102,24 +116,10 @@ pub fn view_community(m: Model, send: fn(Msg)) -> VNode {
                     pick_text(lang, "Para quienes construyen con RT+ y quieren participar en su rumbo.", "For builders shipping with RT+ who want a voice in priorities."),
                     [
                         pick_text(lang, "Todo lo incluido en Supporter.", "Everything in Supporter."),
-                        pick_text(lang, "Acceso anticipado a notas técnicas y borradores de RFCs.", "Early access to technical release notes and RFC drafts."),
-                        pick_text(lang, "Voto en encuestas trimestrales de prioridad para std/.", "Vote in quarterly std/ library priority polls."),
+                        pick_text(lang, "Acceso anticipado a borradores de RFCs y notas técnicas.", "Early access to RFC drafts and technical release notes."),
+                        pick_text(lang, "Voto en encuestas de prioridad para std/.", "Vote in std/ library priority polls."),
                     ],
-                    KOFI_TIER_BUILDER_URL,
-                    lang,
-                    false,
-                    false,
-                ),
-                tier_card(
-                    "Sustainer",
-                    pick_text(lang, "$50 USD / mes", "$50 USD / mo"),
-                    pick_text(lang, "Impulso sostenido para aceleradores clave del ecosistema.", "Sustained support for core ecosystem accelerators."),
-                    [
-                        pick_text(lang, "Todo lo incluido en Builder.", "Everything in Builder."),
-                        pick_text(lang, "Mención destacada en rtplus.dev/comunidad.", "Featured credit on rtplus.dev/comunidad."),
-                        pick_text(lang, "Prioridad al revisar dudas técnicas o propuestas.", "Priority review on technical questions and proposals."),
-                    ],
-                    KOFI_TIER_SUSTAINER_URL,
+                    KOFI_TIERS_URL,
                     lang,
                     true,
                     false,
@@ -127,59 +127,52 @@ pub fn view_community(m: Model, send: fn(Msg)) -> VNode {
             ]),
         ]),
 
-        // 2. Patrocinios Corporativos
+        // 2. Patrocinio para Estudios y Empresas
         ui_el("section", "site-section", [
             ui_el("div", "site-section-head", [
-                ui_leaf("h2", "site-section-title", pick_text(lang, "Patrocinios corporativos", "Corporate sponsorships")),
+                ui_leaf("h2", "site-section-title", pick_text(lang, "Patrocinio para estudios y empresas", "Studio & company sponsorship")),
                 ui_leaf("p", "site-section-sub", pick_text(
                     lang,
-                    "Para empresas y estudios que adoptan RT+ o invierten en WebAssembly. RFJ Software emite factura comercial cuando se requiera.",
-                    "For companies and studios adopting RT+ or investing in WebAssembly. RFJ Software issues commercial invoices upon request.",
+                    "Pensado para equipos que adoptan RT+ o invierten en WebAssembly. RFJ Software emite factura comercial cuando se requiera.",
+                    "Designed for teams adopting RT+ or investing in WebAssembly. RFJ Software issues commercial invoices upon request.",
                 )),
             ]),
-            ui_el("div", "site-grid-3", [
+            ui_el("div", "site-grid-2", [
                 tier_card(
-                    pick_text(lang, "Bronce", "Bronze"),
-                    pick_text(lang, "$100 USD / mes", "$100 USD / mo"),
-                    pick_text(lang, "Visibilidad de marca y respaldo oficial al proyecto.", "Brand visibility and official project backing."),
+                    "Sponsor",
+                    pick_text(lang, "$50 USD / mes · $500 / año", "$50 USD / mo · $500 / yr"),
+                    pick_text(lang, "Visibilidad de marca, triaje prioritario y facturación comercial.", "Brand visibility, priority triage, and commercial invoicing."),
                     [
-                        pick_text(lang, "Logo y enlace de tu empresa en rtplus.dev/comunidad.", "Company logo and link on rtplus.dev/comunidad."),
-                        pick_text(lang, "Reconocimiento en notas de cada versión menor (0.x).", "Credit in every minor release (0.x) notes."),
-                        pick_text(lang, "Facturación directa disponible vía RFJ Software.", "Direct invoicing available via RFJ Software."),
-                    ],
-                    KOFI_TIER_BRONZE_URL,
-                    lang,
-                    false,
-                    true,
-                ),
-                tier_card(
-                    pick_text(lang, "Plata", "Silver"),
-                    pick_text(lang, "$350 USD / mes", "$350 USD / mo"),
-                    pick_text(lang, "Para equipos en producción que requieren respuesta ágil.", "For production teams requiring fast engineering response."),
-                    [
-                        pick_text(lang, "Todo lo incluido en Bronce + logo en README.md.", "Everything in Bronze + logo in README.md."),
+                        pick_text(lang, "Logo y enlace en README.md y rtplus.dev/comunidad.", "Company logo and link in README.md and rtplus.dev/comunidad."),
                         pick_text(lang, "Triaje prioritario en issues críticos o regresiones.", "Priority triage on critical issues and regressions."),
-                        pick_text(lang, "Sesión técnica trimestral (30 min) con el equipo core.", "Quarterly 30-min sync with the core engineering team."),
+                        pick_text(lang, "Factura comercial RFJ Software (2 meses gratis en pago anual).", "RFJ Software commercial invoice (2 months free on annual billing)."),
                     ],
-                    KOFI_TIER_SILVER_URL,
-                    lang,
-                    false,
-                    true,
-                ),
-                tier_card(
-                    pick_text(lang, "Oro", "Gold"),
-                    pick_text(lang, "$1,000+ USD / mes", "$1,000+ USD / mo"),
-                    pick_text(lang, "Alianza estratégica con influencia directa en WebAssembly.", "Strategic partnership with direct WebAssembly roadmap influence."),
-                    [
-                        pick_text(lang, "Presencia destacada en la portada de rtplus.dev.", "Featured placement on the rtplus.dev homepage."),
-                        pick_text(lang, "Influencia directa en la hoja de ruta de std/ y wasm-gc.", "Direct influence on std/ and wasm-gc roadmap."),
-                        pick_text(lang, "Canal directo con mantenedores para soporte de arquitectura.", "Direct maintainer channel for architecture support."),
-                    ],
-                    KOFI_TIER_GOLD_URL,
+                    KOFI_TIERS_URL,
                     lang,
                     true,
                     true,
                 ),
+                ui_el("article", "site-feature-card", [
+                    ui_el("div", "site-stage-bar", [
+                        ui_leaf("h3", "site-card-title", pick_text(lang, "GitHub Sponsors y factura anual", "GitHub Sponsors & annual billing")),
+                        kit_badge(Tone::Info, pick_text(lang, "Opcional", "Optional")),
+                    ]),
+                    ui_leaf("p", "site-card-body", pick_text(
+                        lang,
+                        "Si tu empresa ya opera con GitHub Sponsors o prefiere una sola factura anual ($500 USD/año), puedes usar cualquiera de los dos canales.",
+                        "If your company already uses GitHub Sponsors or prefers a single annual invoice ($500 USD/yr), either channel works.",
+                    )),
+                    ui_el("ul", "site-footer-list", [
+                        ui_el("li", "", [ui_leaf("span", "", pick_text(lang, "Recibos consolidados directamente en GitHub.", "Consolidated receipts directly in GitHub."))]),
+                        ui_el("li", "", [ui_leaf("span", "", pick_text(lang, "2 meses gratis al elegir facturación anual.", "2 months free when choosing annual billing."))]),
+                        ui_el("li", "", [ui_leaf("span", "", pick_text(lang, "Envía tu logo SVG/PNG y URL tras confirmar.", "Send your SVG/PNG logo and URL after confirming."))]),
+                    ]),
+                    ui_el("div", "site-tier-actions", [
+                        ui_el_attrs("a", "site-cta-secondary", [ui_attr("href", GITHUB_SPONSORS_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
+                            ui_leaf("span", "", "GitHub Sponsors"),
+                        ]),
+                    ]),
+                ]),
             ]),
         ]),
 
@@ -231,6 +224,9 @@ pub fn view_community(m: Model, send: fn(Msg)) -> VNode {
                 ui_el("div", "site-btn-row", [
                     ui_el_attrs("a", "site-cta-primary", [ui_attr("href", KOFI_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
                         ui_leaf("span", "", pick_text(lang, "Apoyar en Ko-fi", "Support on Ko-fi")),
+                    ]),
+                    ui_el_attrs("a", "site-cta-secondary", [ui_attr("href", GITHUB_SPONSORS_URL), ui_attr("target", "_blank"), ui_attr("rel", "noopener noreferrer")], [
+                        ui_leaf("span", "", "GitHub Sponsors"),
                     ]),
                     ui_el_attrs("a", "site-cta-secondary", [ui_attr("href", "mailto:${CONTACT_EMAIL}?subject=RT%2B%20Colaboracion%20o%20Patrocinio")], [
                         ui_leaf("span", "", pick_text(lang, "Escribir a ${CONTACT_EMAIL}", "Email ${CONTACT_EMAIL}")),
